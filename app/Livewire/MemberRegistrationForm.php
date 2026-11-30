@@ -42,7 +42,9 @@ class MemberRegistrationForm extends Component
     public function mount()
     {
         $this->packagesData = TrainingPackage::all();
-        $this->coachesData = Coach::with('user')->get();
+        $this->coachesData = Coach::with('user')
+            ->whereHas('user', fn ($query) => $query->where('active', 1))
+            ->get();
         $this->resetSchedules();
     }
 
@@ -55,7 +57,7 @@ class MemberRegistrationForm extends Component
         $package = TrainingPackage::find($value);
         if ($package) {
             // Logic max coaches based on package name
-            if (str_contains($package->name, '4x')) {
+            if (str_contains(strtolower($package->name), '4x')) {
                 $this->maxCoaches = 1;
             } else {
                 $this->maxCoaches = 3;
@@ -103,39 +105,44 @@ class MemberRegistrationForm extends Component
         $coachIds = array_filter([$this->coach1, $this->coach2, $this->coach3]);
         if (empty($coachIds)) return;
 
-        // Fetch schedules assigned to these coaches through pivot
-        // Kita gunakan groupBy untuk menghindari duplikasi jadwal yang sama untuk coach yang sama
+        // Load schedules and coach names in one query instead of resolving each coach in a loop.
         $coachSchedules = DB::table('coach_training_schedule')
             ->join('training_schedules', 'coach_training_schedule.training_schedule_id', '=', 'training_schedules.id')
+            ->join('coaches', 'coach_training_schedule.coach_id', '=', 'coaches.id')
+            ->join('users', 'coaches.user_id', '=', 'users.id')
             ->whereIn('coach_training_schedule.coach_id', $coachIds)
+            ->where('users.active', 1)
             ->select(
                 'training_schedules.*', 
                 'coach_training_schedule.quota', 
                 'coach_training_schedule.coach_id',
-                'coach_training_schedule.id as pivot_id'
+                'coach_training_schedule.id as pivot_id',
+                'users.name as coach_name'
             )
-            ->orderBy('coach_training_schedule.quota', 'desc') // Ambil yang ada kuotanya jika duplikat
+            ->orderBy('coach_training_schedule.quota', 'desc')
+            ->get();
+
+        $usageBySlot = DB::table('member_schedules')
+            ->join('members', 'member_schedules.member_id', '=', 'members.id')
+            ->join('users', 'members.user_id', '=', 'users.id')
+            ->whereIn('member_schedules.coach_id', $coachIds)
+            ->whereIn('member_schedules.training_schedule_id', $coachSchedules->pluck('id')->unique())
+            ->where('members.status', 'AKTIF')
+            ->where('users.active', 1)
+            ->groupBy('member_schedules.coach_id', 'member_schedules.training_schedule_id')
+            ->selectRaw('member_schedules.coach_id, member_schedules.training_schedule_id, COUNT(*) as usage_count')
             ->get()
-            ->unique(function ($item) {
-                return $item->id . '-' . $item->coach_id;
-            });
+            ->keyBy(fn ($row) => $row->coach_id . ':' . $row->training_schedule_id);
 
         foreach ($coachSchedules as $schedule) {
             $translatedDay = $this->translateDay($schedule->day);
-            
-            // Calculate usage for this specific coach & schedule
-            $usage = DB::table('member_schedules')
-                ->where('training_schedule_id', $schedule->id)
-                ->where('coach_id', $schedule->coach_id)
-                ->count();
-
-            $coachName = Coach::find($schedule->coach_id)?->user->name;
+            $usage = (int) ($usageBySlot->get($schedule->coach_id . ':' . $schedule->id)->usage_count ?? 0);
 
             $this->schedulesByDay[$translatedDay][] = [
                 'id' => $schedule->id,
                 'pivot_id' => $schedule->pivot_id,
                 'coach_id' => $schedule->coach_id,
-                'coach_name' => $coachName,
+                'coach_name' => $schedule->coach_name,
                 'time' => Carbon::parse($schedule->time)->format('H:i'),
                 'place' => $schedule->place,
                 'quota' => $schedule->quota,
@@ -184,13 +191,22 @@ class MemberRegistrationForm extends Component
             'jenisKelamin' => 'required|in:Laki-laki,Perempuan',
             'tanggalLahir' => 'required|date',
             'paketLatihan' => 'required|exists:training_packages,id',
-            'kelas' => 'required',
+            'kelas' => 'required|in:Pemula,Mahir,Pro,Prestasi',
             'coach1' => 'required|exists:coaches,id',
-            'password' => 'required|string|min:6|confirmed',
+            'password' => 'required|string|min:8|confirmed',
             'selectedSchedules' => 'required|array|min:1', 
+            'selectedSchedules.*' => 'required|array|min:1',
+            'selectedSchedules.*.*' => 'required|integer|exists:training_schedules,id',
         ];
 
-        if ($this->maxCoaches > 1) {
+        $package = TrainingPackage::find($this->paketLatihan);
+        if (! $package) {
+            $this->addError('paketLatihan', 'Paket latihan tidak tersedia. Silakan pilih kembali.');
+            return;
+        }
+
+        $maxCoaches = str_contains(strtolower($package->name), '4x') ? 1 : 3;
+        if ($maxCoaches > 1) {
             $rules['coach2'] = 'required|exists:coaches,id';
             $rules['coach3'] = 'required|exists:coaches,id';
         }
@@ -208,16 +224,122 @@ class MemberRegistrationForm extends Component
             'coach2.required' => 'Untuk paket ini, mohon pilih pelatih ke-2.',
             'coach3.required' => 'Untuk paket ini, mohon pilih pelatih ke-3.',
             'password.required' => 'Mohon buat password untuk login nanti.',
-            'password.min' => 'Password terlalu pendek, mohon buat minimal 6 huruf/angka.',
+            'password.min' => 'Password harus memiliki minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok dengan password di atas, mohon ketik ulang.',
             'selectedSchedules.required' => 'Mohon pilih minimal 1 (satu) hari dan jam latihan yang tersedia di bawah.',
         ]);
 
+        $coachIds = array_values(array_unique(array_filter([
+            (int) $this->coach1,
+            $this->coach2 ? (int) $this->coach2 : null,
+            $this->coach3 ? (int) $this->coach3 : null,
+        ])));
+        if (count($coachIds) !== $maxCoaches) {
+            $this->addError('coach1', 'Jumlah pelatih harus sesuai dengan paket latihan yang dipilih.');
+            return;
+        }
+
+        $activeCoachCount = Coach::whereIn('id', $coachIds)
+            ->whereHas('user', fn ($query) => $query->where('active', 1))
+            ->count();
+        if ($activeCoachCount !== count($coachIds)) {
+            $this->addError('coach1', 'Salah satu pelatih sudah tidak aktif. Silakan pilih pelatih lain.');
+            return;
+        }
+
+        $seenSlots = [];
+        $scheduledCoachIds = [];
+        $selectedSlots = [];
+        $selectedScheduleIds = [];
+        foreach ($this->selectedSchedules as $day => $coaches) {
+            foreach ($coaches as $coachId => $scheduleId) {
+                if (! in_array((int) $coachId, $coachIds, true)) {
+                    $this->addError('selectedSchedules', 'Jadwal harus berasal dari pelatih yang dipilih. Silakan pilih ulang.');
+                    return;
+                }
+                $scheduledCoachIds[] = (int) $coachId;
+
+                $coachId = (int) $coachId;
+                $scheduleId = (int) $scheduleId;
+                $slotKey = $coachId . ':' . $scheduleId;
+                if (isset($seenSlots[$slotKey])) {
+                    $this->addError('selectedSchedules', 'Jadwal yang sama tidak dapat dipilih lebih dari satu kali.');
+                    return;
+                }
+                $seenSlots[$slotKey] = true;
+                $selectedSlots[] = ['coach_id' => $coachId, 'schedule_id' => $scheduleId, 'day' => $day];
+                $selectedScheduleIds[] = $scheduleId;
+            }
+        }
+
+        $scheduleDays = DB::table('training_schedules')
+            ->whereIn('id', array_unique($selectedScheduleIds))
+            ->pluck('day', 'id');
+        foreach ($selectedSlots as $slot) {
+            $scheduleDay = $scheduleDays->get($slot['schedule_id']);
+            if (! $scheduleDay || strtoupper($scheduleDay) !== strtoupper($slot['day'])) {
+                $this->addError('selectedSchedules', 'Hari jadwal tidak cocok dengan pilihan. Silakan pilih ulang.');
+                return;
+            }
+        }
+
+        if (array_diff($coachIds, array_unique($scheduledCoachIds))) {
+            $this->addError('selectedSchedules', 'Pilih minimal satu jadwal untuk setiap pelatih yang dipilih.');
+            return;
+        }
+
         try {
             DB::beginTransaction();
 
+            // Lock selected capacity rows together, then count usage for all selected slots in one query.
+            $lockedCoachSchedules = DB::table('coach_training_schedule')
+                ->where(function ($query) use ($selectedSlots): void {
+                    foreach ($selectedSlots as $slot) {
+                        $query->orWhere(function ($slotQuery) use ($slot): void {
+                            $slotQuery->where('coach_id', $slot['coach_id'])
+                                ->where('training_schedule_id', $slot['schedule_id']);
+                        });
+                    }
+                })
+                ->lockForUpdate()
+                ->get()
+                ->keyBy(fn ($row) => $row->coach_id . ':' . $row->training_schedule_id);
+
+            $usageBySlot = DB::table('member_schedules')
+                ->join('members', 'member_schedules.member_id', '=', 'members.id')
+                ->join('users', 'members.user_id', '=', 'users.id')
+                ->where(function ($query) use ($selectedSlots): void {
+                    foreach ($selectedSlots as $slot) {
+                        $query->orWhere(function ($slotQuery) use ($slot): void {
+                            $slotQuery->where('member_schedules.coach_id', $slot['coach_id'])
+                                ->where('member_schedules.training_schedule_id', $slot['schedule_id']);
+                        });
+                    }
+                })
+                ->where('members.status', 'AKTIF')
+                ->where('users.active', 1)
+                ->groupBy('member_schedules.coach_id', 'member_schedules.training_schedule_id')
+                ->selectRaw('member_schedules.coach_id, member_schedules.training_schedule_id, COUNT(*) as usage_count')
+                ->get()
+                ->keyBy(fn ($row) => $row->coach_id . ':' . $row->training_schedule_id);
+
+            foreach ($selectedSlots as $slot) {
+                $slotKey = $slot['coach_id'] . ':' . $slot['schedule_id'];
+                $coachSchedule = $lockedCoachSchedules->get($slotKey);
+                if (! $coachSchedule) {
+                    throw new \RuntimeException('Jadwal yang dipilih sudah tidak tersedia.');
+                }
+
+                $used = (int) ($usageBySlot->get($slotKey)->usage_count ?? 0);
+                if ($used >= $coachSchedule->quota) {
+                    throw new \RuntimeException('Kuota salah satu jadwal sudah penuh. Silakan pilih jadwal lain.');
+                }
+            }
+
             // 1. Generate Email & Account
-            $email = Str::slug($this->namaLengkap) . rand(10, 99) . '@cikampekswimming.club';
+            do {
+                $email = Str::slug($this->namaLengkap) . Str::lower(Str::random(8)) . '@cikampekswimming.club';
+            } while (User::where('email', $email)->exists());
             $user = User::create([
                 'name' => $this->namaLengkap,
                 'email' => $email,
@@ -240,7 +362,6 @@ class MemberRegistrationForm extends Component
             ]);
 
             // 3. Assign Coaches
-            $coachIds = array_filter([$this->coach1, $this->coach2, $this->coach3]);
             $member->coaches()->attach($coachIds);
 
             // 4. Save Selected Schedules
@@ -275,10 +396,8 @@ class MemberRegistrationForm extends Component
             $allCoachNames = Coach::whereIn('id', $coachIds)->get()->map(fn($c) => $c->user->name)->implode(', ');
             $this->registeredData = [
                 'namaLengkap' => $this->namaLengkap,
-                'email' => $email,
                 'noTelepon' => $this->noTelepon,
                 'pekerjaanAyah' => $this->pekerjaanAyah,
-                'password' => $this->password,
                 'jenisKelamin' => $this->jenisKelamin,
                 'tanggalLahir' => $this->tanggalLahir,
                 'paketLatihan' => TrainingPackage::find($this->paketLatihan)?->name,
@@ -286,11 +405,17 @@ class MemberRegistrationForm extends Component
                 'waktuDaftar' => now()->format('d M Y H:i'),
             ];
 
+            // Jangan pertahankan password di state Livewire setelah akun dibuat.
+            $this->reset(['password', 'password_confirmation']);
+
             $this->isSuccessModalOpen = true;
 
         } catch (\Exception $e) {
             DB::rollBack();
-            session()->flash('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            report($e);
+            session()->flash('error', $e instanceof \RuntimeException
+                ? $e->getMessage()
+                : 'Pendaftaran belum berhasil diproses. Periksa kembali data lalu coba lagi.');
         }
     }
 

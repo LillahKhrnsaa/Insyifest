@@ -6,6 +6,7 @@ use App\Models\RegistrationForm;
 use App\Services\Registration\RegistrationSubmissionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class FormExternalController extends Controller
 {
@@ -52,13 +53,26 @@ class FormExternalController extends Controller
 
         $rules = [
             'schedule_coach_id' => ['required', 'exists:schedule_coaches,id'],
+            'answers' => ['nullable', 'array'],
         ];
 
         foreach ($form->fields as $field) {
             $key = "answers.{$field->id}";
+            $options = is_array($field->options) ? array_values($field->options) : [];
+            $fieldRules = match ($field->type) {
+                'email' => ['email', 'max:255'],
+                'tel', 'text' => ['string', 'max:1000'],
+                'number' => ['numeric'],
+                'date' => ['date'],
+                'textarea' => ['string', 'max:10000'],
+                'select', 'radio' => [Rule::in($options)],
+                'checkbox' => ['array', 'min:1'],
+                default => ['string', 'max:1000'],
+            };
+            $rules[$key] = array_merge([$field->is_required ? 'required' : 'nullable'], $fieldRules);
 
-            if ($field->is_required) {
-                $rules[$key] = 'required';
+            if ($field->type === 'checkbox') {
+                $rules["{$key}.*"] = [Rule::in($options)];
             }
         }
 

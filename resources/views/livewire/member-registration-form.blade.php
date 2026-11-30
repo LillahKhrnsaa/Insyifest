@@ -235,7 +235,7 @@
                                     </svg>
                                 </span>
                                 <input :type="show ? 'text' : 'password'" wire:model="password" required
-                                    placeholder="Minimal 6 karakter"
+                                    placeholder="Minimal 8 karakter"
                                     class="w-full pl-10 pr-12 py-3 rounded-xl text-sm text-slate-800 placeholder-slate-400 outline-none transition-all"
                                     style="background: #f8fafc; border: 1.5px solid #e2e8f0;"
                                     onfocus="this.style.borderColor='#3b82f6'; this.style.boxShadow='0 0 0 3px rgba(59,130,246,0.12)'; this.style.background='#fff'"
@@ -584,7 +584,7 @@
 
             {{-- Modal Body --}}
             <div class="px-8 py-6">
-                <p class="text-sm text-slate-600 text-center mb-6">Berikut adalah informasi akun Anda. Harap simpan informasi ini baik-baik untuk keperluan login.</p>
+                <p class="text-sm text-slate-600 text-center mb-6">Gunakan nomor telepon dan password yang kamu buat untuk masuk ke akun.</p>
                 
                 <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 mb-6 space-y-3">
                     <div class="flex justify-between border-b border-slate-200 pb-2">
@@ -603,13 +603,9 @@
                         <span class="text-xs text-slate-500 font-semibold uppercase">Coach</span>
                         <span class="text-sm font-bold text-slate-800">{{ $registeredData['namaCoach'] ?? '-' }}</span>
                     </div>
-                    <div class="flex justify-between border-b border-slate-200 pb-2">
-                        <span class="text-xs text-slate-500 font-semibold uppercase">Email Login</span>
-                        <span class="text-sm font-bold text-blue-600">{{ $registeredData['email'] ?? '-' }}</span>
-                    </div>
                     <div class="flex justify-between">
-                        <span class="text-xs text-slate-500 font-semibold uppercase">Password</span>
-                        <span class="text-sm font-bold text-blue-600">{{ $registeredData['password'] ?? '-' }}</span>
+                        <span class="text-xs text-slate-500 font-semibold uppercase">Kata Sandi</span>
+                        <span class="text-sm font-bold text-slate-600">Tidak dicetak demi keamanan.</span>
                     </div>
                 </div>
 

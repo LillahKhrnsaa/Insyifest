@@ -123,7 +123,7 @@
                                 class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
                                 @required($field->is_required)>
                                 <option value="">-- Pilih --</option>
-                                @foreach (json_decode($field->options ?? '[]', true) as $opt)
+                                @foreach (($field->options ?? []) as $opt)
                                     <option value="{{ $opt }}" {{ old('answers.'.$field->id) == $opt ? 'selected' : '' }}>
                                         {{ $opt }}
                                     </option>
@@ -133,7 +133,7 @@
 
                         @case('radio')
                             <div class="space-y-2 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                                @foreach (json_decode($field->options ?? '[]', true) as $opt)
+                                @foreach (($field->options ?? []) as $opt)
                                     <label class="flex items-center gap-3 cursor-pointer">
                                         <input
                                             type="radio"
@@ -150,7 +150,7 @@
 
                         @case('checkbox')
                             <div class="space-y-2 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                                @foreach (json_decode($field->options ?? '[]', true) as $opt)
+                                @foreach (($field->options ?? []) as $opt)
                                     <label class="flex items-center gap-3 cursor-pointer">
                                         <input
                                             type="checkbox"

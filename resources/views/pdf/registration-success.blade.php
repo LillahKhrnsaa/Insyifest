@@ -165,7 +165,7 @@
         </table>
 
         <div class="alert">
-            <strong>PENTING:</strong> Simpan dokumen ini dengan baik. Informasi di bawah ini digunakan untuk masuk (login) ke dalam sistem informasi Cikampek Swimming Club.
+            <strong>PENTING:</strong> Simpan dokumen ini sebagai bukti pendaftaran. Jaga kerahasiaan password yang kamu buat.
         </div>
 
         <div class="info-box">
@@ -223,18 +223,14 @@
             <table class="total-table">
                 <tr>
                     <td class="total-title" style="vertical-align: top;">
-                        INFORMASI AKUN LOGIN<br>
-                        <span style="font-size: 9px; font-weight: normal; color: #cbd5e1; text-transform: none;">Gunakan kredensial ini untuk mengakses sistem.</span>
+                        INFORMASI AKUN<br>
+                        <span style="font-size: 9px; font-weight: normal; color: #cbd5e1; text-transform: none;">Gunakan nomor telepon untuk masuk ke sistem.</span>
                     </td>
                     <td class="total-amount" style="text-align: left; padding-left: 30px;">
                         <table style="width: 100%; border: none; font-size: 13px;">
                             <tr>
-                                <td style="color: #cbd5e1; width: 60px; text-transform: uppercase; font-size: 9px; font-weight: bold;">Email / Username</td>
-                                <td style="color: #facc15; font-family: Consolas, monospace;">: {{ $data['email'] ?? '-' }}</td>
-                            </tr>
-                            <tr>
-                                <td style="color: #cbd5e1; text-transform: uppercase; font-size: 9px; font-weight: bold;">Password</td>
-                                <td style="color: #facc15; font-family: Consolas, monospace;">: {{ $data['password'] ?? '-' }}</td>
+                                <td style="color: #cbd5e1; width: 60px; text-transform: uppercase; font-size: 9px; font-weight: bold;">Nomor Telepon</td>
+                                <td style="color: #facc15; font-family: Consolas, monospace;">: {{ $data['noTelepon'] ?? '-' }}</td>
                             </tr>
                         </table>
                     </td>

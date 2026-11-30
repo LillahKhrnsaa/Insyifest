@@ -116,7 +116,7 @@ class RegistrationFormService
             
             // 🔄 UPDATE schedule yang sudah ada
             if (!empty($scheduleData['id'])) {
-                $schedule = RegistrationSchedule::findOrFail($scheduleData['id']);
+                $schedule = $form->schedules()->whereKey($scheduleData['id'])->firstOrFail();
                 
                 $schedule->update([
                     'schedule_group' => $scheduleData['schedule_group'] ?? null, 
@@ -205,7 +205,7 @@ class RegistrationFormService
             
             // 🔄 UPDATE field yang sudah ada
             if (!empty($field['id'])) {
-                $existingField = RegistrationField::findOrFail($field['id']);
+                $existingField = $form->fields()->whereKey($field['id'])->firstOrFail();
                 
                 // ⚠️ VALIDASI: Jangan ubah type/name kalau udah ada jawaban
                 $hasAnswers = $existingField->answers()->exists();

@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Models\FormRegistration;
+use App\Models\RegistrationForm;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
@@ -19,7 +19,7 @@ class FormRegistrationPolicy
     /**
      * Determine whether the user can view the model.
      */
-    public function view(User $user, FormRegistration $formRegistration): bool
+    public function view(User $user, RegistrationForm $formRegistration): bool
     {
         return $user->can('view.form_registrations', $formRegistration);
     }
@@ -35,7 +35,7 @@ class FormRegistrationPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, FormRegistration $formRegistration): bool
+    public function update(User $user, RegistrationForm $formRegistration): bool
     {
         return $user->can('update.form_registrations', $formRegistration);
     }
@@ -43,7 +43,7 @@ class FormRegistrationPolicy
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user, FormRegistration $formRegistration): bool
+    public function delete(User $user, RegistrationForm $formRegistration): bool
     {
         return $user->can('delete.form_registrations', $formRegistration);
     }
@@ -51,7 +51,7 @@ class FormRegistrationPolicy
     /**
      * Determine whether the user can restore the model.
      */
-    public function restore(User $user, FormRegistration $formRegistration): bool
+    public function restore(User $user, RegistrationForm $formRegistration): bool
     {
         return false;
     }
@@ -59,7 +59,7 @@ class FormRegistrationPolicy
     /**
      * Determine whether the user can permanently delete the model.
      */
-    public function forceDelete(User $user, FormRegistration $formRegistration): bool
+    public function forceDelete(User $user, RegistrationForm $formRegistration): bool
     {
         return false;
     }
