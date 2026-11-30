@@ -62,9 +62,6 @@ Route::get('/register/member', [MemberRegistrationController::class, 'create'])
     ->middleware('guest')
     ->name('member.register.create');
 
-Route::get('/pendaftar', [MemberRegistrationController::class, 'pendaftar'])
-    ->name('pendaftar');
-
 // Route untuk menampilkan halaman login (GET request)
 Route::get('/login', [AuthenticatedSessionController::class, 'create'])
     ->name('login');
@@ -73,13 +70,18 @@ Route::post('/login', [AuthenticatedSessionController::class, 'store']);
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->name('logout');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'account.active'])->group(function () {
+
+    Route::get('/pendaftar', [MemberRegistrationController::class, 'pendaftar'])
+        ->middleware('role:owner|admin|staff')
+        ->name('pendaftar');
 
     // Rute fallback default (jika ada user login tanpa role)
     Route::get('/dashboard', function () {
         return view('dashboard');
     })->name('dashboard');
 
+    Route::middleware('role:coach')->group(function () {
     // Rute Dashboard Coach
     Route::get('/coach/dashboard', [CoachDashboardController::class, 'index'])
         ->name('coach.dashboard');
@@ -134,12 +136,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('api.physical.variables');
     Route::post('/api/physical/variables/store', [CoachDashboardController::class, 'storePhysicalVariables'])
         ->name('api.physical.variables.store');
+
+    });
     
     // ═══════════════════════════════════════════════════════════════
     // MEMBER DASHBOARD ROUTES - TAMBAHKAN INI
     // ═══════════════════════════════════════════════════════════════
     
     // Rute Dashboard Member dengan Controller
+    Route::middleware('role:member')->group(function () {
     Route::get('/member/dashboard', [MemberDashboardController::class, 'index'])
         ->name('member.dashboard');
 
@@ -155,6 +160,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/api/member/physical-data', [MemberDashboardController::class, 'getPhysicalData'])
         ->name('api.member.physical.data');
+    });
 });
 
 // Catch-all route for slugs at the root level

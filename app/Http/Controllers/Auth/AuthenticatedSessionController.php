@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -28,6 +30,15 @@ class AuthenticatedSessionController extends Controller
             'password' => ['required'],
         ]);
 
+        $throttleKey = Str::transliterate(Str::lower($credentials['phone']) . '|' . $request->ip());
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors([
+                'phone' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
+            ])->onlyInput('phone');
+        }
+
         // --- INI UPDATE-NYA ---
         // Tambahkan syarat bahwa user harus 'active = 1'
         // Sesuai skema 'users' Anda
@@ -35,6 +46,7 @@ class AuthenticatedSessionController extends Controller
         // --- SELESAI UPDATE ---
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            RateLimiter::clear($throttleKey);
             $request->session()->regenerate();
 
             // Logika redirect role kamu sudah benar
@@ -54,6 +66,8 @@ class AuthenticatedSessionController extends Controller
 
             return redirect()->intended(config('fortify.home'));
         }
+
+        RateLimiter::hit($throttleKey, 60);
 
         // --- INI UPDATE-NYA ---
         // Pesan error dibuat lebih umum untuk mencakup status tidak aktif

@@ -19,6 +19,11 @@ class PublicMemberList extends Component
 
     public function render()
     {
+        abort_unless(
+            auth()->user()?->active && auth()->user()?->hasAnyRole(['owner', 'admin', 'staff']),
+            403
+        );
+
         $members = Member::with(['user', 'trainingPackage'])
             ->whereHas('user', function ($query) {
                 $query->where('name', 'like', '%' . $this->search . '%');

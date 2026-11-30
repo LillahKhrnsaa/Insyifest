@@ -25,7 +25,6 @@ class User extends Authenticatable implements FilamentUser
         'password',
         'photo_path',
         'active',
-        'role',
     ];
 
     protected $hidden = [
@@ -39,13 +38,6 @@ class User extends Authenticatable implements FilamentUser
 
     // PENTING: Tambahkan ini agar Filament bisa load file di form edit
     protected $appends = ['photo_url'];
-
-    public function setRoleAttribute($value)
-    {
-        if ($value) {
-            $this->syncRoles([$value]);
-        }
-    }
 
     public function getRoleAttribute()
     {
@@ -65,7 +57,8 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->hasAnyRole(['admin', 'coach', 'member', 'staff', 'owner']);
+        return (bool) $this->active
+            && $this->hasAnyRole(['admin', 'staff', 'owner']);
     }
 
     public function coach(): HasOne

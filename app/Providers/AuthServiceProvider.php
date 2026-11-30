@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Models\FormRegistration;
 use App\Policies\FormRegistrationPolicy;
 
 use App\Models\Salary;
@@ -39,15 +38,12 @@ class AuthServiceProvider extends ServiceProvider
 
         // Gate untuk mengatur akses ke Filament Admin Panel
         Gate::define('access-admin-panel', function (User $user) {
-            // Semua user yang login boleh mengakses admin panel
-            return true;
+            return (bool) $user->active && $user->hasAnyRole(['admin', 'staff', 'owner']);
         });
 
         // Gate untuk menentukan role-based access jika diperlukan di masa depan
         Gate::define('is-admin', function (User $user) {
-            // Untuk sementara, semua user dianggap bisa mengakses
-            // Anda bisa menambahkan logic role-based di sini nanti
-            return true;
+            return $user->hasAnyRole(['admin', 'owner']);
         });
 
         Gate::define('is-coach', function (User $user) {
@@ -62,7 +58,7 @@ class AuthServiceProvider extends ServiceProvider
 
         // Default gate untuk akses umum
         Gate::define('view-admin', function (User $user) {
-            return true; // Semua user yang login bisa melihat admin
+            return (bool) $user->active && $user->hasAnyRole(['admin', 'staff', 'owner']);
         });
     }
 }
