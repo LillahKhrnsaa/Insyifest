@@ -44,7 +44,7 @@ class SalaryInfolist
                                     ->badge()
                                     ->color('success')
                                     ->state(function ($record) {
-                                        $original = $record->coach?->members()->count() ?? 0;
+                                        $original = $record->coach?->members_count ?? 0;
 
                                         $additionalData = $record->additional_athletes;
 
@@ -125,7 +125,7 @@ class SalaryInfolist
                         TextEntry::make('calculation_detail')
                             ->label('Rincian Perhitungan')
                             ->state(function ($record) {
-                                $original = $record->coach?->members()->count() ?? 0;
+                                $original = $record->coach?->members_count ?? 0;
                                 $additional = is_array($record->additional_athletes) ? count($record->additional_athletes) : 0;
                                 $totalMembers = $original + $additional;
                                 

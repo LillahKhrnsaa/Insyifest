@@ -44,7 +44,7 @@ class SalariesTable
                 TextColumn::make('member_count')
                     ->label('Atlet')
                     ->state(function ($record) {
-                        return $record->coach?->members()->count() ?? 0;
+                        return $record->coach?->members_count ?? 0;
                     })
                     ->icon('heroicon-o-user-group')
                     ->alignCenter()
@@ -188,9 +188,10 @@ class SalariesTable
                     ->color('danger')
                     ->action(function ($record) {
                         return response()->streamDownload(function () use ($record) {
-                            $record->load('coach.user');
+                            $record->loadMissing('coach.user');
+                            $record->coach?->loadCount('members');
                             
-                            $memberCount = $record->coach?->members()->count() ?? 0;
+                            $memberCount = $record->coach?->members_count ?? 0;
                             
                             $pdf = Pdf::loadView('pdf.salary-slip', [
                                 'salary' => $record,

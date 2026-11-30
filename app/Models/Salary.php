@@ -36,7 +36,9 @@ class Salary extends Model
 
     public function getTotalMemberCountAttribute()
     {
-        $originalCount = $this->coach ? $this->coach->members()->count() : 0;
+        $originalCount = $this->coach?->members_count
+            ?? $this->coach?->members()->count()
+            ?? 0;
         $additionalCount = is_array($this->additional_athletes) ? count($this->additional_athletes) : 0;
         
         return $originalCount + $additionalCount;
@@ -44,7 +46,7 @@ class Salary extends Model
 
     public function calculateTotal()
     {
-        $memberCount = $this->getMemberCountAttribute();
+        $memberCount = $this->total_member_count;
 
         return
             ($this->training_sessions * $this->per_meeting_fee) +

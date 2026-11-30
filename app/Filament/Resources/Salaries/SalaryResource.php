@@ -15,6 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SalaryResource extends Resource
 {
@@ -34,6 +35,15 @@ class SalaryResource extends Resource
     }
 
     protected static ?string $model = Salary::class;
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with([
+            'coach' => fn (Builder $query) => $query
+                ->with('user')
+                ->withCount('members'),
+        ]);
+    }
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
