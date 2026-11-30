@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -22,8 +21,6 @@ return new class extends Migration
                     $table->timestamps();
                 });
 
-                // status check constraint
-                DB::statement("ALTER TABLE members ADD CONSTRAINT members_status_check CHECK (status IN ('AKTIF','TIDAK_AKTIF'));");
     }
 
     /**
@@ -31,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        //
+        Schema::dropIfExists('members');
     }
 };

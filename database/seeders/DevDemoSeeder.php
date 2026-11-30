@@ -21,6 +21,10 @@ class DevDemoSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('DevDemoSeeder is limited to local/testing environments because it truncates application data.');
+        }
+
         // 1. Bersihkan Data Lama (Opsional tapi disarankan buat Dev)
         $this->command->info('Membersihkan data lama...');
         Schema::disableForeignKeyConstraints();

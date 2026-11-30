@@ -34,7 +34,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('attendances');
         Schema::dropIfExists('attendance_members');
+        Schema::dropIfExists('attendances');
     }
 };
