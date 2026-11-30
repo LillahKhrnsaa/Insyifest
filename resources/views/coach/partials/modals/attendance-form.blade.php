@@ -87,11 +87,7 @@
 
                             {{-- List Checkbox --}}
                             <div class="bg-slate-50/50 rounded-3xl p-3 max-h-60 overflow-y-auto border border-slate-100 custom-scrollbar space-y-1">
-                                @php
-                                    $mergedMembers = $activeRegularMembers->concat($allOtherMembers);
-                                @endphp
-
-                                @forelse($mergedMembers as $member)
+                                @forelse($activeRegularMembers as $member)
                                     @php $safeName = addslashes(strtolower($member->user->name)); @endphp
 
                                     <label x-show="'{{ $safeName }}'.includes(searchTerm.toLowerCase())"
@@ -114,8 +110,8 @@
                                             <div class="truncate">
                                                 <span class="text-sm font-extrabold text-slate-700 block truncate group-hover:text-blue-600 transition-colors leading-tight">{{ $member->user->name }}</span>
                                                 <div class="flex items-center gap-1.5 mt-0.5">
-                                                    <span class="text-[9px] {{ $activeRegularMembers->contains($member->id) ? 'text-blue-600 bg-blue-50' : 'text-slate-400 bg-slate-100' }} px-2 py-0.5 rounded-lg font-black uppercase tracking-widest">
-                                                        {{ $activeRegularMembers->contains($member->id) ? 'Binaan Saya' : 'Lainnya' }}
+                                                    <span class="text-[9px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg font-black uppercase tracking-widest">
+                                                        Binaan Saya
                                                     </span>
                                                 </div>
                                             </div>

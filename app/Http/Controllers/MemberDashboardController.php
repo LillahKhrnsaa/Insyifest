@@ -198,8 +198,12 @@ class MemberDashboardController extends Controller
             return response()->json(['success' => false, 'message' => 'Member not found'], 404);
         }
 
-        $year = $request->input('year');
-        $month = $request->input('month');
+        $data = $request->validate([
+            'year' => 'required|integer|min:2000|max:2099',
+            'month' => 'nullable|in:januari,februari,maret,april,mei,juni,juli,agustus,september,oktober,november,desember',
+        ]);
+        $year = $data['year'];
+        $month = $data['month'] ?? null;
 
         $query = PhysicalTest::where('member_id', $member->id)
             ->where('year', $year);
@@ -267,9 +271,10 @@ class MemberDashboardController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+                'message' => 'Riwayat kehadiran gagal dimuat. Silakan coba lagi.',
             ], 500);
         }
     }

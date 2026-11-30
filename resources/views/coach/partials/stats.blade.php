@@ -61,7 +61,7 @@
         <div class="flex items-center justify-between">
             <div>
                 <p class="text-sm font-semibold text-slate-500 mb-1">Riwayat Sesi</p>
-                <h3 class="text-4xl font-black text-slate-800 group-hover:text-rose-600 transition-colors">{{ str_pad(count($attendances), 2, '0', STR_PAD_LEFT) }}</h3>
+                <h3 class="text-4xl font-black text-slate-800 group-hover:text-rose-600 transition-colors">{{ str_pad($totalAttendanceCount, 2, '0', STR_PAD_LEFT) }}</h3>
             </div>
             <div class="w-16 h-16 bg-gradient-to-br from-rose-50 to-rose-100 rounded-2xl flex items-center justify-center group-hover:from-rose-500 group-hover:to-rose-600 transition-all duration-500 shadow-sm">
                 <i data-feather="clipboard" class="w-8 h-8 text-rose-600 group-hover:text-white transition-colors"></i>

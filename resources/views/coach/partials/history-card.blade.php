@@ -14,7 +14,8 @@
             </div>
             <div class="flex items-center gap-3 bg-white/50 px-3 py-1.5 rounded-2xl border border-rose-100 backdrop-blur-sm">
                 <label class="text-[10px] font-black text-rose-400 uppercase tracking-widest">Filter:</label>
-                <input type="month" x-model="filterMonth" 
+                <input type="month" x-model="filterMonth"
+                    @change="const url = new URL(window.location.href); url.searchParams.set('attendance_month', filterMonth || 'all'); url.searchParams.delete('page'); window.location.href = url.toString()"
                     class="text-[10px] font-black border-none rounded-lg p-0 focus:ring-0 bg-transparent text-rose-600 uppercase">
             </div>
         </div>
@@ -32,7 +33,7 @@
             </thead>
             <tbody class="divide-y divide-slate-50">
                 @forelse($attendances as $attendance)
-                <tr x-show="filterMonth === '' || '{{ \Carbon\Carbon::parse($attendance->date)->format('Y-m') }}' === filterMonth"
+                <tr
                     x-transition.opacity
                     class="hover:bg-blue-50/30 transition-all group">
                     
@@ -123,10 +124,13 @@
                 @endforelse
             </tbody>
         </table>
+        <div class="px-6 py-4 border-t border-slate-100">
+            {{ $attendances->links() }}
+        </div>
     </div>
     
     <div class="px-6 py-4 border-t border-slate-50 bg-white">
-        <button @click="showAllHistory = true" class="w-full py-3 rounded-2xl bg-slate-50 text-slate-400 hover:bg-blue-50 hover:text-blue-600 font-black text-[10px] uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2">
+        <button @click="const url = new URL(window.location.href); url.searchParams.set('show_history', '1'); url.searchParams.set('attendance_month', 'all'); url.searchParams.delete('page'); window.location.href = url.toString()" class="w-full py-3 rounded-2xl bg-slate-50 text-slate-400 hover:bg-blue-50 hover:text-blue-600 font-black text-[10px] uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2">
             <span>Seluruh Riwayat</span>
             <i data-feather="arrow-right" class="w-4 h-4"></i>
         </button>

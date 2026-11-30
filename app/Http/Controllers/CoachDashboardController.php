@@ -21,15 +21,39 @@ use Illuminate\Support\Facades\Validator;
 
 class CoachDashboardController extends Controller
 {
-    public function index()
+    private function authenticatedCoach(): Coach
     {
+        return Coach::where('user_id', Auth::id())->firstOrFail();
+    }
+
+    private function assignedMember(Coach $coach, int|string $memberId): Member
+    {
+        return $coach->members()->whereKey($memberId)->firstOrFail();
+    }
+
+    public function index(Request $request)
+    {
+        $filters = $request->validate([
+            'attendance_month' => [
+                'nullable',
+                'string',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if ($value !== 'all' && ! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D', $value)) {
+                        $fail('Format bulan tidak valid.');
+                    }
+                },
+            ],
+            'show_history' => ['nullable', 'in:1'],
+        ]);
+
         $user = Auth::user();
         
         // 1. Load Coach, Member, dan User terkait
         // Menggunakan firstOrFail agar jika user bukan coach, langsung 404 (atau bisa handle error lain)
         $coach = Coach::with([
             'user',
-            'members.user', // Eager load user dari setiap member
+            'members:id,user_id,status',
+            'members.user:id,name,active,photo_path',
             'trainingSchedules',
         ])->where('user_id', $user->id)->firstOrFail();
 
@@ -55,23 +79,27 @@ class CoachDashboardController extends Controller
             return $member->status === 'AKTIF' && $member->user && $member->user->active === 1;
         });
         
-        // 5. List Member Lain (Di luar binaan coach ini)
-        // Jika nanti dibutuhkan untuk fitur transfer atlet atau melihat atlet lain
-        $coachMemberIds = $coach->members->pluck('id');
-        $allOtherMembers = Member::with('user')
-                            ->where('status', 'AKTIF')
-                            ->whereHas('user', function ($q) {
-                                $q->where('active', 1);
-                            })
-                            ->whereNotIn('id', $coachMemberIds)
-                            ->get();
-
         // 6. Riwayat Absensi
-        $attendances = Attendance::where('coach_id', $coach->id)
-                            ->with(['members.user', 'schedule'])
-                            ->withCount('members') 
-                            ->orderBy('date', 'desc') 
-                            ->get();
+        $attendanceQuery = Attendance::where('coach_id', $coach->id)
+                            ->select(['id', 'coach_id', 'schedule_id', 'date', 'time', 'place', 'photo_path', 'notes', 'created_at'])
+                            ->with([
+                                'members:id,user_id',
+                                'members.user:id,name,photo_path',
+                                'schedule:id,time',
+                            ])
+                            ->withCount('members')
+                            ->when(($filters['attendance_month'] ?? now()->format('Y-m')) !== 'all', function ($query) use ($filters): void {
+                                $month = $filters['attendance_month'] ?? now()->format('Y-m');
+                                $start = \Illuminate\Support\Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+                                $end = $start->copy()->addMonth();
+                                $query->where('date', '>=', $start->toDateString())
+                                    ->where('date', '<', $end->toDateString());
+                            })
+                            ->orderByDesc('date')
+                            ->orderByDesc('id');
+
+        $attendances = $attendanceQuery->paginate(10)->withQueryString();
+        $totalAttendanceCount = Attendance::where('coach_id', $coach->id)->count();
 
         // 7. Get Packages and Schedules for Member Creation
         $packages = TrainingPackage::all();
@@ -84,8 +112,8 @@ class CoachDashboardController extends Controller
             'inactiveMembers',
             'totalSchedules', 
             'activeRegularMembers', 
-            'allOtherMembers',
             'attendances', 
+            'totalAttendanceCount',
             'existingStyles', // <-- Array manual dikirim ke view
             'packages',
             'allSchedules'
@@ -98,7 +126,7 @@ class CoachDashboardController extends Controller
             // Validasi input
             $request->validate([
                 'member_id' => 'required|integer|exists:members,id',
-                'gaya' => 'required|string',
+                'gaya' => 'required|in:gaya_bebas_50,gaya_bebas_100,gaya_bebas_200,gaya_bebas_400,gaya_bebas_800,gaya_bebas_1500,gaya_dada_50,gaya_dada_100,gaya_dada_200,gaya_punggung_50,gaya_punggung_100,gaya_punggung_200,gaya_kupu_50,gaya_kupu_100,gaya_kupu_200,gaya_ganti_200,gaya_ganti_400',
                 'year' => 'required|integer|min:2000|max:2099',
             ]);
 
@@ -213,12 +241,12 @@ class CoachDashboardController extends Controller
             // Log error untuk debugging
             Log::error('Raport Chart Error: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
-                'request' => $request->all()
+                'user_id' => Auth::id(),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+                'message' => 'Data raport gagal dimuat. Silakan coba lagi.',
             ], 500);
         }
     }
@@ -231,41 +259,39 @@ class CoachDashboardController extends Controller
     public function createRaport(Request $request)
     {
         try {
-            $validator = Validator::make($request->all(), [
+            $validated = $request->validate([
                 'member_id' => 'required|integer|exists:members,id',
-                'gaya' => 'required|string',
-                'year' => 'required|integer',
-                'month' => 'required|string',
-                'value' => 'required|numeric',
-                'volume' => 'required|numeric',
-                'intensity' => 'required|numeric',
-                'peaking' => 'required|numeric',
-                'coach_id' => 'required|integer|exists:coaches,id',
-                'note' => 'nullable|string',
+                'gaya' => ['required', 'in:gaya_bebas_50,gaya_bebas_100,gaya_bebas_200,gaya_bebas_400,gaya_bebas_800,gaya_bebas_1500,gaya_dada_50,gaya_dada_100,gaya_dada_200,gaya_punggung_50,gaya_punggung_100,gaya_punggung_200,gaya_kupu_50,gaya_kupu_100,gaya_kupu_200,gaya_ganti_200,gaya_ganti_400'],
+                'year' => 'required|integer|min:2000|max:2099',
+                'month' => 'required|in:januari,februari,maret,april,mei,juni,juli,agustus,september,oktober,november,desember',
+                'value' => 'required|numeric|gt:0',
+                'volume' => 'required|numeric|min:0',
+                'intensity' => 'required|numeric|min:0|max:100',
+                'peaking' => 'required|numeric|min:0|max:100',
+                'note' => 'nullable|string|max:5000',
             ]);
 
-            if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'errors' => $validator->errors()
-                ], 422);
-            }
+            $coach = $this->authenticatedCoach();
+            $this->assignedMember($coach, $validated['member_id']);
 
-            // Cek duplikasi
-            $exists = Raport::where('member_id', $request->member_id)
-                ->where('gaya', $request->gaya)
-                ->where('year', $request->year)
-                ->where('month', $request->month)
-                ->exists();
+            $raport = DB::transaction(function () use ($validated, $coach) {
+                Member::whereKey($validated['member_id'])->lockForUpdate()->firstOrFail();
 
-            if ($exists) {
+                $exists = Raport::where('member_id', $validated['member_id'])
+                    ->where('gaya', $validated['gaya'])
+                    ->where('year', $validated['year'])
+                    ->where('month', $validated['month'])
+                    ->exists();
+
+                return $exists ? null : Raport::create($validated + ['coach_id' => $coach->id]);
+            });
+
+            if (! $raport) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Data raport untuk bulan ini sudah ada!'
                 ], 422);
             }
-
-            $raport = Raport::create($request->all());
 
             return response()->json([
                 'success' => true,
@@ -273,10 +299,15 @@ class CoachDashboardController extends Controller
                 'data' => $raport
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['success' => false, 'errors' => $e->errors()], 422);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e;
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menambahkan raport: ' . $e->getMessage()
+                'message' => 'Raport gagal disimpan. Coba lagi atau hubungi administrator.'
             ], 500);
         }
     }
@@ -289,15 +320,16 @@ class CoachDashboardController extends Controller
     public function updateRaport(Request $request, $id)
     {
         try {
-            $raport = Raport::findOrFail($id);
+            $coach = $this->authenticatedCoach();
+            $raport = Raport::whereHas('member.coaches', fn ($query) => $query->where('coaches.id', $coach->id))
+                ->findOrFail($id);
 
             $validator = Validator::make($request->all(), [
-                'value' => 'required|numeric',
-                'volume' => 'required|numeric',
-                'intensity' => 'required|numeric',
-                'peaking' => 'required|numeric',
-                'coach_id' => 'required|integer|exists:coaches,id',
-                'note' => 'nullable|string',
+                'value' => 'required|numeric|gt:0',
+                'volume' => 'required|numeric|min:0',
+                'intensity' => 'required|numeric|min:0|max:100',
+                'peaking' => 'required|numeric|min:0|max:100',
+                'note' => 'nullable|string|max:5000',
             ]);
 
             if ($validator->fails()) {
@@ -313,8 +345,8 @@ class CoachDashboardController extends Controller
                 'volume' => $request->volume,
                 'intensity' => $request->intensity,
                 'peaking' => $request->peaking,
-                'coach_id' => $request->coach_id,
-                'note' => $request->note,
+                'coach_id' => $coach->id,
+                'note' => $request->input('note'),
             ]);
 
             return response()->json([
@@ -323,10 +355,13 @@ class CoachDashboardController extends Controller
                 'data' => $raport
             ]);
 
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e;
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengupdate raport: ' . $e->getMessage()
+                'message' => 'Raport gagal diperbarui. Coba lagi atau hubungi administrator.'
             ], 500);
         }
     }
@@ -339,7 +374,9 @@ class CoachDashboardController extends Controller
     public function deleteRaport($id)
     {
         try {
-            $raport = Raport::findOrFail($id);
+            $coach = $this->authenticatedCoach();
+            $raport = Raport::whereHas('member.coaches', fn ($query) => $query->where('coaches.id', $coach->id))
+                ->findOrFail($id);
             $raport->delete();
 
             return response()->json([
@@ -347,10 +384,13 @@ class CoachDashboardController extends Controller
                 'message' => 'Raport berhasil dihapus'
             ]);
 
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e;
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menghapus raport: ' . $e->getMessage()
+                'message' => 'Raport gagal dihapus. Coba lagi atau hubungi administrator.'
             ], 500);
         }
     }
@@ -362,9 +402,15 @@ class CoachDashboardController extends Controller
      */
     public function getAvailableMonths(Request $request)
     {
-        $memberId = $request->input('member_id');
-        $gaya = $request->input('gaya');
-        $year = $request->input('year');
+        $data = $request->validate([
+            'member_id' => 'required|integer|exists:members,id',
+            'gaya' => 'required|in:gaya_bebas_50,gaya_bebas_100,gaya_bebas_200,gaya_bebas_400,gaya_bebas_800,gaya_bebas_1500,gaya_dada_50,gaya_dada_100,gaya_dada_200,gaya_punggung_50,gaya_punggung_100,gaya_punggung_200,gaya_kupu_50,gaya_kupu_100,gaya_kupu_200,gaya_ganti_200,gaya_ganti_400',
+            'year' => 'required|integer|min:2000|max:2099',
+        ]);
+        $memberId = $data['member_id'];
+        $gaya = $data['gaya'];
+        $year = $data['year'];
+        $this->assignedMember($this->authenticatedCoach(), $memberId);
 
         $allMonths = [
             'januari' => 'Januari',
@@ -402,7 +448,8 @@ class CoachDashboardController extends Controller
      */
     public function getCoachesList()
     {
-        $coaches = Coach::with('user')->get()->map(function ($coach) {
+        $coach = $this->authenticatedCoach();
+        $coaches = Coach::with('user')->whereKey($coach->id)->get()->map(function ($coach) {
             return [
                 'id' => $coach->id,
                 'name' => $coach->user->name ?? "Coach #{$coach->id}"
@@ -418,6 +465,7 @@ class CoachDashboardController extends Controller
     // --- KHUSUS FISIK ---
     public function getPhysicalVariables()
     {
+        $this->authenticatedCoach();
         return response()->json([
             'success' => true,
             'variables' => PhysicalTestVariable::all()
@@ -426,16 +474,18 @@ class CoachDashboardController extends Controller
 
     public function storePhysicalVariables(Request $request)
     {
+        $this->authenticatedCoach();
         $request->validate([
-            'variables' => 'required|array',
-            'variables.*.name' => 'required|string',
-            'variables.*.goal_value' => 'required|numeric',
+            'variables' => 'required|array|max:20',
+            'variables.*.name' => 'required|string|max:100|distinct',
+            'variables.*.goal_value' => 'required|numeric|gt:0',
+            'variables.*.unit' => 'nullable|string|max:30',
         ]);
 
         DB::transaction(function () use ($request) {
-            PhysicalTestVariable::truncate();
+            PhysicalTestVariable::query()->delete();
             foreach ($request->variables as $var) {
-                PhysicalTestVariable::create($var);
+                PhysicalTestVariable::create(\Illuminate\Support\Arr::only($var, ['name', 'goal_value', 'unit']));
             }
         });
 
@@ -444,10 +494,16 @@ class CoachDashboardController extends Controller
 
     public function getPhysicalData(Request $request)
     {
-        $year = $request->input('year');
-        $month = $request->input('month');
+        $data = $request->validate([
+            'member_id' => 'required|integer|exists:members,id',
+            'year' => 'required|integer|min:2000|max:2099',
+            'month' => 'nullable|in:januari,februari,maret,april,mei,juni,juli,agustus,september,oktober,november,desember',
+        ]);
+        $this->assignedMember($this->authenticatedCoach(), $data['member_id']);
+        $year = $data['year'];
+        $month = $data['month'] ?? null;
 
-        $query = PhysicalTest::where('member_id', $request->member_id)
+        $query = PhysicalTest::where('member_id', $data['member_id'])
             ->where('year', $year);
 
         $history = (clone $query)->orderByRaw("CASE month 
@@ -495,14 +551,21 @@ class CoachDashboardController extends Controller
 
     public function storePhysicalTest(Request $request)
     {
-        $coach = Auth::user()->coach;
-        if (!$coach) {
-            return response()->json(['success' => false, 'message' => 'Hanya pelatih yang dapat menyimpan data fisik.'], 403);
-        }
-
-        $data = $request->only(['member_id', 'year', 'month', 'note']);
+        $coach = $this->authenticatedCoach();
+        $data = $request->validate([
+            'member_id' => 'required|integer|exists:members,id',
+            'year' => 'required|integer|min:2000|max:2099',
+            'month' => 'required|in:januari,februari,maret,april,mei,juni,juli,agustus,september,oktober,november,desember',
+            'note' => 'nullable|string|max:5000',
+            'results' => 'nullable|array|max:21',
+            'results.*' => 'nullable|numeric|min:0',
+            'results.Bleep Level' => 'nullable|integer|min:1|max:13',
+            'results.Bleep Shuttle' => 'nullable|integer|min:1|max:13',
+        ]);
+        $this->assignedMember($coach, $data['member_id']);
         $data['coach_id'] = $coach->id;
-        $data['results'] = $request->input('results', []);
+        $data['results'] = $data['results'] ?? [];
+        $data['vo2max'] = null;
 
         // Calculate VO2 Max if level and shuttle are provided in results
         if (isset($data['results']['Bleep Level']) && isset($data['results']['Bleep Shuttle'])) {
@@ -519,7 +582,7 @@ class CoachDashboardController extends Controller
         }
         
         $phys = PhysicalTest::updateOrCreate(
-            ['member_id' => $request->member_id, 'year' => $request->year, 'month' => $request->month],
+            ['member_id' => $data['member_id'], 'year' => $data['year'], 'month' => $data['month']],
             $data
         );
 
@@ -528,25 +591,26 @@ class CoachDashboardController extends Controller
 
     public function updatePhysicalTest(Request $request, $id)
     {
-        $coach = Auth::user()->coach;
-        if (!$coach) {
-            return response()->json(['success' => false, 'message' => 'Hanya pelatih yang dapat mengupdate data fisik.'], 403);
-        }
-
-        $phys = PhysicalTest::where('coach_id', $coach->id)->findOrFail($id);
-        $phys->update($request->all());
+        $coach = $this->authenticatedCoach();
+        $phys = PhysicalTest::whereHas('member.coaches', fn ($query) => $query->where('coaches.id', $coach->id))
+            ->findOrFail($id);
+        $data = $request->validate([
+            'year' => 'sometimes|required|integer|min:2000|max:2099',
+            'month' => 'sometimes|required|in:januari,februari,maret,april,mei,juni,juli,agustus,september,oktober,november,desember',
+            'note' => 'nullable|string|max:5000',
+            'results' => 'sometimes|array|max:21',
+            'results.*' => 'nullable|numeric|min:0',
+        ]);
+        $phys->update($data + ['coach_id' => $coach->id]);
 
         return response()->json(['success' => true, 'message' => 'Data fisik berhasil diperbarui!']);
     }
 
     public function deletePhysicalTest($id)
     {
-        $coach = Auth::user()->coach;
-        if (!$coach) {
-            return response()->json(['success' => false, 'message' => 'Hanya pelatih yang dapat menghapus data fisik.'], 403);
-        }
-
-        $phys = PhysicalTest::where('coach_id', $coach->id)->findOrFail($id);
+        $coach = $this->authenticatedCoach();
+        $phys = PhysicalTest::whereHas('member.coaches', fn ($query) => $query->where('coaches.id', $coach->id))
+            ->findOrFail($id);
         $phys->delete();
 
         return response()->json(['success' => true, 'message' => 'Data fisik berhasil dihapus!']);
@@ -555,7 +619,8 @@ class CoachDashboardController extends Controller
     public function updateAttendance(Request $request, $id)
     {
         try {
-            $attendance = Attendance::where('coach_id', Auth::user()->coach->id)->findOrFail($id);
+            $coach = $this->authenticatedCoach();
+            $attendance = Attendance::where('coach_id', $coach->id)->findOrFail($id);
 
             $validator = Validator::make($request->all(), [
                 'date' => 'required|date',
@@ -580,8 +645,11 @@ class CoachDashboardController extends Controller
                 'message' => 'Data absensi berhasil diperbarui!'
             ]);
 
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Gagal update: ' . $e->getMessage()], 500);
+            report($e);
+            return response()->json(['success' => false, 'message' => 'Absensi gagal diperbarui. Coba lagi atau hubungi administrator.'], 500);
         }
     }
 
@@ -589,7 +657,8 @@ class CoachDashboardController extends Controller
     {
         try {
             // Pastikan hanya menghapus milik coach yang sedang login
-            $attendance = Attendance::where('coach_id', Auth::user()->coach->id)->findOrFail($id);
+            $coach = $this->authenticatedCoach();
+            $attendance = Attendance::where('coach_id', $coach->id)->findOrFail($id);
 
             DB::transaction(function () use ($attendance) {
                 // Hapus relasi member (pivot table)
@@ -603,8 +672,11 @@ class CoachDashboardController extends Controller
                 'message' => 'Riwayat absensi berhasil dihapus permanen.'
             ]);
 
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Gagal hapus: ' . $e->getMessage()], 500);
+            report($e);
+            return response()->json(['success' => false, 'message' => 'Absensi gagal dihapus. Coba lagi atau hubungi administrator.'], 500);
         }
     }
 
@@ -633,7 +705,7 @@ class CoachDashboardController extends Controller
 
         try {
             return DB::transaction(function () use ($request) {
-                $coach = Auth::user()->coach;
+                $coach = $this->authenticatedCoach();
 
                 // 1. Create User
                 $user = User::create([
@@ -642,13 +714,10 @@ class CoachDashboardController extends Controller
                     'password' => Hash::make($request->password),
                     'phone' => $request->phone,
                     'gender' => $request->gender,
+                    'active' => true,
                 ]);
 
-                // 2. Assign Role (assuming role name is 'Member')
-                $memberRole = \App\Models\Role::where('name', 'member')->first();
-                if ($memberRole) {
-                    $user->roles()->attach($memberRole);
-                }
+                $user->assignRole('member');
 
                 // 3. Create Member Profile
                 $member = Member::create([
@@ -670,13 +739,14 @@ class CoachDashboardController extends Controller
                 ]);
             });
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Gagal menambahkan member: ' . $e->getMessage()], 500);
+            report($e);
+            return response()->json(['success' => false, 'message' => 'Member gagal ditambahkan. Coba lagi atau hubungi administrator.'], 500);
         }
     }
 
     public function updateMember(Request $request, $id)
     {
-        $member = Member::findOrFail($id);
+        $member = $this->assignedMember($this->authenticatedCoach(), $id);
         $user = $member->user;
 
         $validator = Validator::make($request->all(), [
@@ -696,14 +766,13 @@ class CoachDashboardController extends Controller
 
         try {
             DB::transaction(function () use ($request, $member, $user) {
-                $coach = Auth::user()->coach;
-
                 // 1. Update User
                 $userData = [
                     'name' => $request->name,
                     'email' => $request->email,
                     'phone' => $request->phone,
                     'gender' => $request->gender,
+                    'active' => $request->status === 'AKTIF',
                 ];
                 if ($request->filled('password')) {
                     $userData['password'] = Hash::make($request->password);
@@ -714,6 +783,7 @@ class CoachDashboardController extends Controller
                 $member->update([
                     'training_package_id' => $request->training_package_id,
                     'status' => $request->status,
+                    'end_date' => $request->status === 'AKTIF' ? null : now()->toDateString(),
                 ]);
 
 
@@ -724,35 +794,40 @@ class CoachDashboardController extends Controller
                 'message' => 'Member berhasil diperbarui.',
                 'member' => $member->load('user')
             ]);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Gagal memperbarui member: ' . $e->getMessage()], 500);
+            report($e);
+            return response()->json(['success' => false, 'message' => 'Member gagal diperbarui. Coba lagi atau hubungi administrator.'], 500);
         }
     }
 
     public function deleteMember($id)
     {
         try {
-            $member = Member::findOrFail($id);
+            $member = $this->assignedMember($this->authenticatedCoach(), $id);
             $user = $member->user;
 
             DB::transaction(function () use ($member, $user) {
-
-                // Remove coach assignments
-                $member->coaches()->detach();
-                // Delete member profile
-                $member->delete();
-                // Delete user (optional, depending on business rule)
+                // Preserve attendance, payments, and performance history for ERP auditability.
+                $member->update([
+                    'status' => 'TIDAK_AKTIF',
+                    'end_date' => now()->toDateString(),
+                ]);
                 if ($user) {
-                    $user->delete();
+                    $user->update(['active' => false]);
                 }
             });
 
             return response()->json([
                 'success' => true,
-                'message' => 'Member berhasil dihapus.'
+                'message' => 'Member dinonaktifkan. Riwayat latihan dan pembayaran tetap tersimpan.'
             ]);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Gagal menghapus member: ' . $e->getMessage()], 500);
+            report($e);
+            return response()->json(['success' => false, 'message' => 'Member gagal dihapus. Coba lagi atau hubungi administrator.'], 500);
         }
     }
 }

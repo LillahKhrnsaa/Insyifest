@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class AttendanceController extends Controller
 {
@@ -36,17 +37,31 @@ class AttendanceController extends Controller
     public function store(Request $request)
     {
         // 1. Validasi
-        $request->validate([
+        $validated = $request->validate([
             'date' => 'required|date',
             'time' => 'required', // Jam latihan aktual
             'schedule_id' => 'nullable|exists:training_schedules,id',
             'place' => 'required|string|max:255',
             'members' => 'nullable|array',
-            'notes' => 'nullable|string',
+            'members.*' => 'integer|distinct|exists:members,id',
+            'notes' => 'nullable|string|max:5000',
             'photo' => 'nullable|image|max:2048',
         ]);
 
         $coach = Coach::where('user_id', Auth::id())->firstOrFail();
+
+        if (! empty($validated['schedule_id']) && ! $coach->trainingSchedules()->whereKey($validated['schedule_id'])->exists()) {
+            return back()->withErrors(['schedule_id' => 'Jadwal ini bukan jadwal latihan Anda.'])->withInput();
+        }
+
+        $memberIds = array_values(array_unique($validated['members'] ?? []));
+        if ($memberIds && $coach->members()
+            ->whereIn('members.id', $memberIds)
+            ->where('members.status', 'AKTIF')
+            ->whereHas('user', fn ($query) => $query->where('active', 1))
+            ->count() !== count($memberIds)) {
+            return back()->withErrors(['members' => 'Pilih hanya atlet aktif dalam binaan Anda.'])->withInput();
+        }
 
         // 2. Handle Foto
         $photoPath = null;
@@ -60,17 +75,17 @@ class AttendanceController extends Controller
             // 3. Simpan Header Absensi
             $attendance = Attendance::create([
                 'coach_id'    => $coach->id,
-                'schedule_id' => $request->schedule_id, // Bisa null jika luar jadwal
-                'date'        => $request->date,
-                'time'        => $request->time,     // Jam aktual
-                'place'       => $request->place,
-                'notes'       => $request->notes,    // Catatan tambahan
+                'schedule_id' => $validated['schedule_id'] ?? null,
+                'date'        => $validated['date'],
+                'time'        => $validated['time'],
+                'place'       => $validated['place'],
+                'notes'       => $validated['notes'] ?? null,
                 'photo_path'  => $photoPath,
             ]);
 
             // 4. Sinkronisasi Member (Absensi Lintas Murid)
-            if ($request->has('members')) {
-                $attendance->members()->sync($request->members);
+            if ($memberIds) {
+                $attendance->members()->sync($memberIds);
             }
 
             DB::commit();
@@ -78,6 +93,9 @@ class AttendanceController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
             Log::error('Gagal simpan absensi: ' . $e->getMessage());
             return back()->with('error', 'Terjadi kesalahan saat menyimpan data.');
         }

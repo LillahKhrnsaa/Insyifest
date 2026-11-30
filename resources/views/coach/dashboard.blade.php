@@ -8,9 +8,9 @@
         showModal: {{ $errors->any() ? 'true' : 'false' }}, 
         showAllMembers: false,
         showAllSchedules: false,
-        showAllHistory: false,
+        showAllHistory: {{ request('show_history') === '1' ? 'true' : 'false' }},
         showDetailModal: false,
-        filterMonth: '{{ date('Y-m') }}',
+        filterMonth: '{{ request('attendance_month') === 'all' ? '' : request('attendance_month', now()->format('Y-m')) }}',
         detailMembers: [], 
         detailTitle: '',
         selectedScheduleId: {{ old('schedule_id') ?? 'null' }}, 
@@ -29,6 +29,15 @@
             this.detailMembers = members;
             this.detailTitle = 'Detail Kehadiran - ' + date;
             this.showDetailModal = true;
+        },
+
+        closeHistory() {
+            this.showAllHistory = false;
+            const url = new URL(window.location.href);
+            url.searchParams.delete('show_history');
+            url.searchParams.delete('attendance_month');
+            url.searchParams.delete('page');
+            window.history.replaceState({}, '', url.toString());
         },
 
         autoFill() {

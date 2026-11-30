@@ -173,9 +173,9 @@
 
 {{-- MODAL 3: SEMUA RIWAYAT --}}
 <div x-show="showAllHistory" x-cloak class="relative z-[9999]">
-    <div x-show="showAllHistory" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showAllHistory = false"></div>
+    <div x-show="showAllHistory" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="closeHistory()"></div>
     <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-        <div x-show="showAllHistory" @click.away="showAllHistory = false" 
+        <div x-show="showAllHistory" @click.away="closeHistory()"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 scale-95 translate-y-4"
              x-transition:enter-end="opacity-100 scale-100 translate-y-0"
@@ -191,7 +191,7 @@
                         <p class="text-xs font-medium text-slate-400 uppercase tracking-widest mt-0.5">Arsip Seluruh Sesi Latihan</p>
                     </div>
                 </div>
-                <button @click="showAllHistory = false" class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all">
+                <button @click="closeHistory()" class="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all">
                     <i data-feather="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -265,10 +265,13 @@
                         @endforeach
                     </tbody>
                 </table>
+                <div class="p-6 bg-white border-t border-slate-100">
+                    {{ $attendances->links() }}
+                </div>
             </div>
 
             <div class="p-8 bg-white border-t border-slate-100 shrink-0 text-center">
-                <button @click="showAllHistory = false" class="px-10 py-4 bg-slate-100 text-slate-600 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-200 transition-all">Tutup Riwayat</button>
+                <button @click="closeHistory()" class="px-10 py-4 bg-slate-100 text-slate-600 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-200 transition-all">Tutup Riwayat</button>
             </div>
         </div>
     </div>
