@@ -17,7 +17,8 @@ use Filament\Schemas\Components\Grid;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Support\Collection;
-use app\Models\Role;
+use App\Models\Role;
+use App\Models\User;
 
 class UserForm
 {
@@ -82,17 +83,25 @@ class UserForm
                             ->schema([
                                 Select::make('role')
                                     ->label('Role Pengguna')
-                                    ->options(Role::pluck('display_name', 'name')) // <--- pakai display_name di sini
-                                    ->default(fn ($record) => $record?->roles?->first()?->name)
-                                    ->afterStateHydrated(function ($set, $record) {
-                                        $set('role', $record?->roles?->first()?->name);
+                                    ->options(function (?User $record): array {
+                                        if ($record?->member()->exists()) {
+                                            return Role::where('name', 'member')->pluck('display_name', 'name')->all();
+                                        }
+
+                                        if ($record?->coach()->exists()) {
+                                            return Role::where('name', 'coach')->pluck('display_name', 'name')->all();
+                                        }
+
+                                        return Role::pluck('display_name', 'name')->all();
                                     })
-                                    ->afterStateUpdated(function ($state, $record) {
-                                        if ($record && filled($state)) {
-                                            $record->syncRoles([$state]);
+                                    ->default(fn (?User $record) => $record?->roles?->first()?->name ?? 'member')
+                                    ->afterStateHydrated(function ($set, $record) {
+                                        $role = $record?->roles?->first()?->name;
+                                        if ($role) {
+                                            $set('role', $role);
                                         }
                                     })
-                                    ->dehydrated(false)
+                                    ->disabled(fn (?User $record): bool => $record !== null && ($record->member()->exists() || $record->coach()->exists()))
                                     ->searchable()
                                     ->native(false)
                                     ->required()

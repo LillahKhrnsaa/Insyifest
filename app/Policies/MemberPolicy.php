@@ -45,7 +45,7 @@ class MemberPolicy
      */
     public function delete(User $user, Member $member): bool
     {
-        return $user->can('delete.members', $member);
+        return false;
     }
 
     /**

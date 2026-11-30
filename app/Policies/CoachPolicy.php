@@ -45,7 +45,7 @@ class CoachPolicy
      */
     public function delete(User $user, Coach $coach): bool
     {
-        return $user->can('delete.coaches', $coach);
+        return false;
     }
 
     /**

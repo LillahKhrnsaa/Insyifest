@@ -44,6 +44,13 @@ class UserPolicy
      */
     public function delete(User $authUser, User $model): bool
     {
-        return $authUser->can('delete.users', $model);
+        if (! $authUser->can('delete.users', $model)
+            || $model->member()->exists()
+            || $model->coach()->exists()
+            || $model->hasRole('owner')) {
+            return false;
+        }
+
+        return ! $model->hasRole('admin') || User::role(['admin', 'owner'])->count() > 1;
     }
 }

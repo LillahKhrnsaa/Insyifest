@@ -4,8 +4,6 @@ namespace App\Filament\Resources\Coaches\Tables;
 
 use App\Filament\Widgets\AttendanceTable;
 use App\Filament\Widgets\AttendanceTableFilamentCoach;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -14,7 +12,6 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Database\Eloquent\Builder;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use App\Models\Coach;
@@ -28,6 +25,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Actions\ActionGroup;
 use Filament\Schemas\Components\Livewire;
 use Filament\Tables\Columns\Layout\Split;
+use Illuminate\Support\Facades\DB;
 
 class CoachesTable
 {
@@ -259,23 +257,22 @@ class CoachesTable
                             'class' => 'border border-blue-300 text-blue-700 bg-white hover:bg-blue-50 rounded-lg px-3 py-2'
                         ]),
 
-                    DeleteAction::make()
-                        ->label('Hapus Coach')
-                        ->tooltip('Hapus coach')
-                        ->icon('heroicon-o-trash')
-                        ->color('danger')
-                        ->size('sm')
+                    Action::make('toggleActive')
+                        ->authorize('update')
+                        ->label(fn (Coach $record): string => $record->user?->active ? 'Nonaktifkan Coach' : 'Aktifkan Coach')
+                        ->tooltip(fn (Coach $record): string => $record->user?->active ? 'Nonaktifkan coach tanpa menghapus riwayat' : 'Aktifkan coach')
+                        ->icon(fn (Coach $record): string => $record->user?->active ? 'heroicon-o-pause-circle' : 'heroicon-o-play-circle')
+                        ->color(fn (Coach $record): string => $record->user?->active ? 'warning' : 'success')
                         ->requiresConfirmation()
-                        ->modalHeading('Hapus Coach')
-                        ->modalDescription('Yakin ingin menghapus coach ini? Data user terkait juga akan terhapus!')
-                        ->modalSubmitActionLabel('Hapus')
-                        ->modalCancelActionLabel('Batal')
-                        ->extraAttributes([
-                            'class' => 'border border-red-300 text-red-700 bg-white hover:bg-red-50 rounded-lg px-3 py-2'
-                        ])
-                        ->before(function ($record) {
-                            $record->user?->delete();
-                        }),
+                        ->modalHeading(fn (Coach $record): string => $record->user?->active ? 'Nonaktifkan Coach' : 'Aktifkan Coach')
+                        ->modalDescription('Riwayat jadwal, absensi, raport, dan penggajian tetap tersimpan.')
+                        ->action(function (Coach $record): void {
+                            DB::transaction(function () use ($record): void {
+                                $record->user?->update(['active' => ! (bool) $record->user->active]);
+                            });
+                        })
+                        ->successNotificationTitle('Status coach berhasil diperbarui')
+                        ->visible(fn () => Auth::user()?->hasAnyRole(['staff', 'admin', 'owner'])),
                         
                     Action::make('assignSchedule')
                         ->label('Tambahkan Jadwal')
@@ -312,29 +309,6 @@ class CoachesTable
                 ->button()
             ])
 
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->label('Hapus Pilihan')
-                        ->icon('heroicon-o-trash')
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->modalHeading('Hapus Beberapa Coach')
-                        ->modalDescription('Yakin ingin menghapus {count} coach yang dipilih? Data user terkait juga akan terhapus!')
-                        ->modalSubmitActionLabel('Hapus')
-                        ->modalCancelActionLabel('Batal')
-                        ->before(function ($records) {
-                            $userIds = $records->pluck('user_id')->toArray();
-                            \App\Models\User::whereIn('id', $userIds)->delete();
-                        }),
-                ])
-                ->dropdownWidth('w-48')
-                ->button()
-                ->label('')
-                ->icon('heroicon-o-trash')
-                ->color('danger')
-                ->size('sm'),
-            ])
             ->defaultSort('created_at', 'desc');
     }
 }

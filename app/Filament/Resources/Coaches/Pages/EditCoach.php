@@ -10,6 +10,7 @@ use Filament\Actions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Database\Eloquent\Model;
 
 class EditCoach extends EditRecord
 {
@@ -18,11 +19,7 @@ class EditCoach extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make()
-                ->before(function ($record) {
-                    // Hapus user terkait juga
-                    $record->user?->delete();
-                }),
+            Actions\ViewAction::make(),
         ];
     }
 
@@ -76,45 +73,37 @@ class EditCoach extends EditRecord
             ]);
         }
         
-        // Logika lo untuk memproses data tetap dipertahankan
-        try {
-            DB::beginTransaction();
-            
-            if ($user) {
-                // Siapkan data user untuk update
-                $userData = [
-                    'name' => $data['name'],
-                    'email' => $data['email'],
-                    'phone' => $data['phone'], // Data yang sudah tervalidasi
-                    'birth_date' => $data['birth_date'],
-                    'gender' => $data['gender'],
-                    'photo_path' => $data['photo_path'] ?? null,
-                    'active' => $data['active'] ?? true,
-                ];
+        return $data;
+    }
 
-                // Kalo password diisi, hash dan update
-                if (!empty($data['password'])) {
-                    $userData['password'] = Hash::make($data['password']);
-                }
-
-                // Update user
-                $user->update($userData);
-                
-                // Pastikan role tetap coach
-                $user->syncRoles(['coach']);
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        return DB::transaction(function () use ($record, $data): Model {
+            $user = $record->user;
+            if (! $user) {
+                throw new \RuntimeException('Akun pengguna untuk coach ini tidak ditemukan.');
             }
 
-            DB::commit();
-
-            // Return data coach untuk update
-            return [
-                'bio' => $data['bio'] ?? null,
+            $userData = [
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'],
+                'birth_date' => $data['birth_date'],
+                'gender' => $data['gender'],
+                'photo_path' => $data['photo_path'] ?? null,
+                'active' => $data['active'] ?? true,
             ];
 
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+            if (! empty($data['password'])) {
+                $userData['password'] = Hash::make($data['password']);
+            }
+
+            $user->update($userData);
+            $user->syncRoles(['coach']);
+            $record->update(['bio' => $data['bio'] ?? null]);
+
+            return $record;
+        });
     }
 
     protected function getRedirectUrl(): string

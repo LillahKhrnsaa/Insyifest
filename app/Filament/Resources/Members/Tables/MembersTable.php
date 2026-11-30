@@ -3,12 +3,10 @@
 namespace App\Filament\Resources\Members\Tables;
 
 use App\Filament\Widgets\RaportChart;
+use App\Models\Member;
 use App\Models\Raport;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Schemas\Components\Livewire;
@@ -26,10 +24,10 @@ use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Facades\DB;
 
 class MembersTable
 {
@@ -208,8 +206,10 @@ class MembersTable
                     ->default('Belum ada paket')
                     ->searchable(),
                 
-                ToggleColumn::make('is_active_toggle')
-                    ->label('Status Aktif')
+                TextColumn::make('status')
+                    ->label('Status Member')
+                    ->badge()
+                    ->color(fn (string $state): string => $state === 'AKTIF' ? 'success' : 'gray')
                     ->sortable(),
                     
                 TextColumn::make('created_at')
@@ -441,29 +441,25 @@ class MembersTable
 
                 ViewAction::make()->label('')->button()->tooltip('Lihat detail')->icon('heroicon-o-eye'),
                 EditAction::make()->label('')->button()->tooltip('Edit Member')->icon('heroicon-o-pencil-square'),
-                DeleteAction::make()->label('')->button()->tooltip('Hapus Member')
-                    ->icon('heroicon-o-trash')
-                    ->color('danger')
+                Action::make('toggleMembership')
+                    ->authorize('update')
+                    ->label(fn (Member $record): string => $record->status === 'AKTIF' ? 'Nonaktifkan Member' : 'Aktifkan Member')
+                    ->icon(fn (Member $record): string => $record->status === 'AKTIF' ? 'heroicon-o-pause-circle' : 'heroicon-o-play-circle')
+                    ->color(fn (Member $record): string => $record->status === 'AKTIF' ? 'warning' : 'success')
                     ->requiresConfirmation()
-                    ->modalHeading('Hapus Member')
-                    ->modalDescription('Yakin ingin menghapus member ini? Data user terkait juga akan terhapus!')
-                    ->modalSubmitActionLabel('Ya, Hapus')
-                    ->before(fn ($record) => $record->user?->delete()),
-            ])
-                
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()->label('Hapus Pilihan')
-                        ->requiresConfirmation()
-                        ->modalHeading('Hapus Member Terpilih')
-                        ->modalDescription('Yakin ingin menghapus semua member yang dipilih? Data user terkait juga akan terhapus!')
-                        ->before(function ($records) {
-                            $userIds = $records->pluck('user_id')->filter();
-                            if ($userIds->isNotEmpty()) {
-                                \App\Models\User::whereIn('id', $userIds)->delete();
-                            }
-                        }),
-                ]),
+                    ->modalHeading(fn (Member $record): string => $record->status === 'AKTIF' ? 'Nonaktifkan Member' : 'Aktifkan Member')
+                    ->modalDescription('Riwayat latihan dan pembayaran tetap tersimpan.')
+                    ->action(function (Member $record): void {
+                        DB::transaction(function () use ($record): void {
+                            $isActive = $record->status !== 'AKTIF';
+                            $record->update([
+                                'status' => $isActive ? 'AKTIF' : 'TIDAK_AKTIF',
+                                'end_date' => $isActive ? null : now()->toDateString(),
+                            ]);
+                            $record->user?->update(['active' => $isActive]);
+                        });
+                    })
+                    ->successNotificationTitle('Status member berhasil diperbarui'),
             ]);
     }
 }

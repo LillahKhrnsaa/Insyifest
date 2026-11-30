@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Members\Pages;
 use App\Filament\Resources\Members\MemberResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -17,8 +18,6 @@ class EditMember extends EditRecord
     {
         return [
             Actions\ViewAction::make(),
-            Actions\DeleteAction::make()
-                ->before(fn ($record) => $record->user?->delete()),
         ];
     }
 
@@ -66,48 +65,44 @@ class EditMember extends EditRecord
             ], ['data.phone.unique' => 'Nomor telepon ini sudah digunakan.']);
         }
         
-        try {
-            DB::beginTransaction();
-            
-            if ($user) {
-                // Siapkan data untuk diupdate ke tabel 'users'
-                $userData = [
-                    'name'       => $data['name'],
-                    'email'      => $data['email'],
-                    'phone'      => $data['phone'],
-                    'father_job' => $data['father_job'],
-                    'birth_date' => $data['birth_date'],
-                    'gender'     => $data['gender'],
-                    'photo_path' => $data['photo_path'] ?? null,
-                    'active'     => $data['active'] ?? true,
-                ];
+        return $data;
+    }
 
-                // Jika password baru diisi, hash dan update
-                if (!empty($data['password'])) {
-                    $userData['password'] = Hash::make($data['password']);
-                }
-
-                // Update data di tabel 'users'
-                $user->update($userData);
-                
-                // Pastikan rolenya tetap 'member'
-                $user->syncRoles(['member']);
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        return DB::transaction(function () use ($record, $data): Model {
+            $user = $record->user;
+            if (! $user) {
+                throw new \RuntimeException('Akun pengguna untuk member ini tidak ditemukan.');
             }
 
-            DB::commit();
-
-            // Return HANYA data yang relevan untuk tabel 'members'
-            return [
-                'training_package_id' => $data['training_package_id'],
-                'status'              => $data['status'],
-                'start_date'          => $data['start_date'],
-                'end_date'            => $data['end_date'],
+            $userData = [
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'],
+                'father_job' => $data['father_job'] ?? null,
+                'birth_date' => $data['birth_date'] ?? null,
+                'gender' => $data['gender'],
+                'photo_path' => $data['photo_path'] ?? null,
+                'active' => ($data['status'] ?? $record->status) === 'AKTIF' && (bool) ($data['active'] ?? true),
             ];
 
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+            if (! empty($data['password'])) {
+                $userData['password'] = Hash::make($data['password']);
+            }
+
+            $user->update($userData);
+            $user->syncRoles(['member']);
+
+            $record->update([
+                'training_package_id' => $data['training_package_id'],
+                'status' => $data['status'],
+                'start_date' => $data['start_date'],
+                'end_date' => $data['end_date'] ?? null,
+            ]);
+
+            return $record;
+        });
     }
 
     protected function getRedirectUrl(): string
