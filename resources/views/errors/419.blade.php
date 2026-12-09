@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => '419', 'eyebrow' => 'SESI BERAKHIR', 'title' => 'Waktunya memulai lagi.', 'message' => 'Sesi halaman ini sudah berakhir. Kembali ke beranda lalu buka kembali halaman yang kamu perlukan.'])

@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => '429', 'eyebrow' => 'TERLALU BANYAK PERMINTAAN', 'title' => 'Ambil jeda sebentar.', 'message' => 'Permintaan sedang dibatasi untuk menjaga layanan tetap stabil. Coba lagi beberapa saat lagi.'])

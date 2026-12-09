@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => '403', 'eyebrow' => 'AKSES TERBATAS', 'title' => 'Halaman ini belum terbuka untukmu.', 'message' => 'Akunmu tidak memiliki izin untuk membuka halaman tersebut. Jika menurutmu ini keliru, hubungi pengelola klub.'])

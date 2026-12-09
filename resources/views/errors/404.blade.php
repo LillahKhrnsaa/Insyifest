@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => '404', 'eyebrow' => 'HALAMAN TIDAK DITEMUKAN', 'title' => 'Sepertinya kamu keluar lintasan.', 'message' => 'Halaman yang dicari mungkin sudah dipindahkan atau alamatnya tidak lagi tersedia.'])

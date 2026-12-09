@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => '500', 'eyebrow' => 'GANGGUAN SISTEM', 'title' => 'Ada kendala di sisi kami.', 'message' => 'Permintaanmu belum bisa diselesaikan sekarang. Coba lagi nanti atau kembali ke beranda.'])
