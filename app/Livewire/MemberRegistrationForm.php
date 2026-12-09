@@ -41,7 +41,11 @@ class MemberRegistrationForm extends Component
 
     public function mount()
     {
-        $this->packagesData = TrainingPackage::all();
+        $this->packagesData = TrainingPackage::query()
+            ->orderBy('id')
+            ->get()
+            ->unique(fn ($package) => Str::lower(trim($package->name)) . '|' . number_format((float) $package->price, 2, '.', ''))
+            ->values();
         $this->coachesData = Coach::with('user')
             ->whereHas('user', fn ($query) => $query->where('active', 1))
             ->get();
@@ -53,16 +57,23 @@ class MemberRegistrationForm extends Component
         $this->kelas = null;
         $this->resetCoaches();
         $this->resetSchedules();
-        
+
         $package = TrainingPackage::find($value);
-        if ($package) {
-            // Logic max coaches based on package name
-            if (str_contains(strtolower($package->name), '4x')) {
-                $this->maxCoaches = 1;
-            } else {
-                $this->maxCoaches = 3;
-            }
+        $this->maxCoaches = $package && ! str_contains(strtolower($package->name), '4x') ? 3 : 1;
+
+        if (! $package) {
+            $this->paketLatihan = null;
         }
+    }
+
+    public function resetPackage(): void
+    {
+        $this->paketLatihan = null;
+        $this->kelas = null;
+        $this->maxCoaches = 1;
+        $this->resetCoaches();
+        $this->resetSchedules();
+        $this->resetValidation(['paketLatihan', 'kelas', 'coach1', 'coach2', 'coach3', 'selectedSchedules']);
     }
 
     public function updatedKelas()

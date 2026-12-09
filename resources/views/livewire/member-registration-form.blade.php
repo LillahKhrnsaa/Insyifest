@@ -1,5 +1,4 @@
-<div class="min-h-screen py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden"
-    style="background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 50%, #f5f3ff 100%);">
+<div class="registration-page min-h-screen py-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
 
     {{-- Floating background orbs --}}
     <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
@@ -11,11 +10,10 @@
             style="background: radial-gradient(circle, #ddd6fe, transparent); filter: blur(60px);"></div>
     </div>
 
-    <div class="max-w-3xl mx-auto relative z-10">
+    <div class="registration-shell max-w-5xl mx-auto relative z-10">
 
         {{-- ── Header Card ── --}}
-        <div class="relative mb-6 rounded-3xl overflow-hidden"
-            style="background: linear-gradient(135deg, #1d4ed8 0%, #0369a1 100%); box-shadow: 0 20px 60px -10px rgba(29,78,216,0.35);">
+        <div class="registration-hero relative mb-6 rounded-3xl overflow-hidden">
             {{-- Pattern overlay --}}
             <div class="absolute inset-0 opacity-10"
                 style="background: repeating-linear-gradient(45deg, transparent, transparent 25px, rgba(255,255,255,0.07) 25px, rgba(255,255,255,0.07) 50px);"></div>
@@ -30,7 +28,7 @@
                         <span class="text-sky-200 text-xs font-semibold tracking-widest uppercase">Formulir Pendaftaran</span>
                     </div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Cikampek Swimming Club</h1>
-                    <p class="mt-1 text-blue-200 text-sm font-medium">Pendaftaran Atlet Aktif Mei 2026</p>
+                    <p class="mt-1 text-blue-100/75 text-sm font-medium">Mulai perjalanan latihanmu bersama keluarga CSC.</p>
                 </div>
                 <div class="flex-shrink-0">
                     <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center"
@@ -83,8 +81,7 @@
         @endif
 
         {{-- ── Main Form Card ── --}}
-        <div class="rounded-3xl overflow-hidden"
-            style="background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 20px 60px -10px rgba(29,78,216,0.1), 0 4px 20px rgba(0,0,0,0.06);">
+        <div class="registration-form-card rounded-3xl overflow-hidden">
 
             <form wire:submit.prevent="submit">
 
@@ -295,9 +292,14 @@
 
                         {{-- Paket Latihan --}}
                         <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-3">
                             <label class="block text-xs font-semibold tracking-wide text-slate-500 uppercase">
                                 Paket Latihan <span class="text-red-500">*</span>
                             </label>
+                            @if($paketLatihan || $kelas || $coach1 || $coach2 || $coach3)
+                                <button type="button" wire:click="resetPackage" class="registration-reset-button">Reset pilihan</button>
+                            @endif
+                            </div>
                             <div class="relative">
                                 <select wire:model.live="paketLatihan" required
                                     class="w-full px-4 py-3 rounded-xl text-sm text-slate-800 appearance-none outline-none transition-all pr-10"
@@ -560,7 +562,7 @@
             </a>
             <span class="hidden sm:block w-1.5 h-1.5 rounded-full bg-slate-300"></span>
             <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                © {{ date('Y') }} CSC Management
+                © {{ date('Y') }} Cikampek Swimming Club
             </p>
         </div>
 
