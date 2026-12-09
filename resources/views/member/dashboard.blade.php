@@ -6,10 +6,10 @@
 
 @if(!isset($member))
 
-<div class="min-h-screen flex items-center justify-center bg-slate-50">
-    <div class="w-full max-w-md bg-white border border-slate-100 rounded-[2.5rem] shadow-2xl p-10 text-center">
-        <div class="w-20 h-20 bg-blue-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
-            <i data-feather="user-x" class="w-10 h-10 text-blue-600"></i>
+<div class="portal-empty-state min-h-screen flex items-center justify-center px-5">
+    <div class="w-full max-w-md bg-white border border-slate-100 rounded-[2rem] shadow-2xl p-10 text-center">
+        <div class="w-20 h-20 rounded-3xl flex items-center justify-center mx-auto mb-6">
+            <i data-feather="user-x" class="w-10 h-10"></i>
         </div>
         <h2 class="text-2xl font-black text-slate-800 uppercase tracking-tight mb-2">Data Tidak Ditemukan</h2>
         <p class="text-sm font-medium text-slate-400 mb-8 leading-relaxed">
@@ -18,19 +18,19 @@
 
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button class="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-blue-100 hover:bg-blue-700 transition-all">Keluar Sekarang</button>
+            <button class="w-full py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all">Keluar Sekarang</button>
         </form>
     </div>
 </div>
 
 @else
 
-<main class="min-h-screen relative overflow-hidden" style="background: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 100%);">
+<main class="member-dashboard-page min-h-screen relative overflow-hidden">
     {{-- Floating Orbs --}}
     <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        <div class="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-60" style="background: radial-gradient(circle, #bfdbfe, transparent); filter: blur(80px);"></div>
-        <div class="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-60" style="background: radial-gradient(circle, #e9d5ff, transparent); filter: blur(80px);"></div>
-        <div class="absolute top-[40%] left-[60%] w-[400px] h-[400px] rounded-full opacity-50" style="background: radial-gradient(circle, #fbcfe8, transparent); filter: blur(80px);"></div>
+        <div class="portal-aura portal-aura--a"></div>
+        <div class="portal-aura portal-aura--b"></div>
+        <div class="portal-aura portal-aura--c"></div>
     </div>
 
     <div class="relative z-10">
@@ -39,14 +39,13 @@
         <div class="px-6 lg:px-10 py-8 space-y-8 max-w-7xl mx-auto">
 
             {{-- Member Profile Header --}}
-            <section class="rounded-[2.5rem] shadow-xl p-8 sm:p-10 relative overflow-hidden"
-                style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
+            <section class="member-welcome-card rounded-[2rem] shadow-xl p-8 sm:p-10 relative overflow-hidden">
                 {{-- Pattern overlay --}}
                 <div class="absolute inset-0 opacity-10"
                     style="background: repeating-linear-gradient(45deg, transparent, transparent 25px, rgba(255,255,255,0.1) 25px, rgba(255,255,255,0.1) 50px);"></div>
                 {{-- Glow --}}
                 <div class="absolute -right-20 -top-20 w-64 h-64 rounded-full opacity-20"
-                    style="background: radial-gradient(circle, #60a5fa, transparent);"></div>
+                    style="background: radial-gradient(circle, #70e4dd, transparent);"></div>
 
                 <div class="relative z-10 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-8">
 
@@ -66,7 +65,7 @@
                                 <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-white uppercase tracking-tight drop-shadow-md">
                                     {{ Auth::user()->name }}
                                 </h1>
-                                <span class="px-3 py-1 bg-white/20 text-white text-[10px] font-black rounded-lg tracking-widest uppercase border border-white/30 backdrop-blur-sm shadow-sm">PRO ATLET</span>
+                                <span class="px-3 py-1 bg-white/15 text-[#a8f2ec] text-[10px] font-black rounded-lg tracking-widest uppercase border border-white/25 backdrop-blur-sm shadow-sm">MEMBER CSC</span>
                             </div>
                             <p class="mt-2 text-blue-100 font-medium text-sm sm:text-base">
                                 Selamat berlatih, tetap fokus pada tujuanmu hari ini!
@@ -107,8 +106,7 @@
             <div class="xl:col-span-1 space-y-6">
 
                 {{-- Raport Performa Card --}}
-                <div class="rounded-[2rem] p-8 shadow-lg hover:shadow-2xl hover:shadow-blue-500/30 transition-all duration-500 group relative overflow-hidden"
-                     style="background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);">
+                <div class="member-action-card member-action-card--report rounded-[2rem] p-8 shadow-lg transition-all duration-500 group relative overflow-hidden">
                     <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
                     
                     <div class="flex flex-col items-center text-center mb-8 relative z-10">
@@ -129,8 +127,7 @@
                 </div>
 
                 {{-- Hasil Tes Fisik Card --}}
-                <div class="rounded-[2rem] p-8 shadow-lg hover:shadow-2xl hover:shadow-purple-500/30 transition-all duration-500 group relative overflow-hidden"
-                     style="background: linear-gradient(135deg, #8b5cf6 0%, #c026d3 100%);">
+                <div class="member-action-card member-action-card--physical rounded-[2rem] p-8 shadow-lg transition-all duration-500 group relative overflow-hidden">
                     <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
 
                     <div class="flex flex-col items-center text-center mb-8 relative z-10">

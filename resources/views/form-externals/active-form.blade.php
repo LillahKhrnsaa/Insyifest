@@ -3,17 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <title>{{ $form->title }}</title>
+    <meta name="theme-color" content="#061d30">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     @vite('resources/css/app.css')
 </head>
-<body class="bg-slate-100">
+<body class="external-form-page font-sans antialiased">
 
 <div class="min-h-screen flex items-center justify-center px-4 py-10">
 
-    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-xl border border-slate-200 p-8 space-y-8">
+    <div class="external-form-card w-full max-w-3xl bg-white rounded-2xl shadow-xl border border-slate-200 p-8 space-y-8">
 
         <div class="text-center space-y-2">
             <img src="{{ asset('images/logocsc.png') }}" alt="Logo Form" class="h-24 w-auto mx-auto mb-6">

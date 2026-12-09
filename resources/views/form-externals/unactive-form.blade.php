@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <title>{{ $form->title }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#061d30">
     @vite('resources/css/app.css')
 </head>
-<body class="bg-slate-100">
+<body class="external-form-page font-sans antialiased">
 
 <div class="min-h-screen flex items-center justify-center px-4 py-10">
 
-    <div class="w-full max-w-3xl bg-white rounded-2xl shadow-xl border border-slate-200 p-8 space-y-8 text-center">
+    <div class="external-form-card w-full max-w-3xl bg-white rounded-2xl shadow-xl border border-slate-200 p-8 space-y-8 text-center">
 
         <div class="space-y-3">
             <img

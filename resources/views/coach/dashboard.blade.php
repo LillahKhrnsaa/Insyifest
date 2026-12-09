@@ -139,27 +139,26 @@
             this.showMemberModal = true;
         }
     }"
-    class="min-h-screen relative overflow-hidden" style="background: linear-gradient(135deg, #dbeafe 0%, #fae8ff 100%);"
+    class="coach-dashboard-page min-h-screen relative overflow-hidden"
 >
     {{-- Floating Orbs --}}
     <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        <div class="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-60" style="background: radial-gradient(circle, #93c5fd, transparent); filter: blur(80px);"></div>
-        <div class="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-60" style="background: radial-gradient(circle, #fbcfe8, transparent); filter: blur(80px);"></div>
-        <div class="absolute top-[40%] left-[60%] w-[400px] h-[400px] rounded-full opacity-50" style="background: radial-gradient(circle, #c4b5fd, transparent); filter: blur(80px);"></div>
+        <div class="portal-aura portal-aura--a"></div>
+        <div class="portal-aura portal-aura--b"></div>
+        <div class="portal-aura portal-aura--c"></div>
     </div>
 
     <div class="relative z-10">
         <main class="px-6 lg:px-10 py-8 space-y-8 max-w-7xl mx-auto">
 
             {{-- HEADER --}}
-            <section class="rounded-[2.5rem] shadow-xl p-8 sm:p-10 relative overflow-hidden"
-                style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); border: 1px solid rgba(255,255,255,0.1);">
+            <section class="coach-welcome-card rounded-[2rem] shadow-xl p-8 sm:p-10 relative overflow-hidden">
                 {{-- Pattern overlay --}}
                 <div class="absolute inset-0 opacity-10"
                     style="background: repeating-linear-gradient(45deg, transparent, transparent 25px, rgba(255,255,255,0.05) 25px, rgba(255,255,255,0.05) 50px);"></div>
                 {{-- Glow --}}
                 <div class="absolute -right-20 -top-20 w-64 h-64 rounded-full opacity-30"
-                    style="background: radial-gradient(circle, #3b82f6, transparent);"></div>
+                    style="background: radial-gradient(circle, #70e4dd, transparent);"></div>
 
                 <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                     <div class="flex items-center gap-5">
@@ -177,7 +176,7 @@
                         </div>
                     </div>
                     <div class="flex-shrink-0 text-sm font-bold text-white px-5 py-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shadow-inner text-center">
-                        <span class="block text-[10px] uppercase tracking-widest text-blue-300 mb-1">Tanggal Hari Ini</span>
+                        <span class="block text-[10px] uppercase tracking-widest text-[#70e4dd] mb-1">Tanggal Hari Ini</span>
                         {{ now()->isoFormat('dddd, D MMMM YYYY') }}
                     </div>
                 </div>

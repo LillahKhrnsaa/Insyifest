@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#061d30">
     <title>{{ $form->title }}</title>
     @vite('resources/css/app.css')
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="bg-slate-100">
+<body class="external-form-page font-sans antialiased">
 
-<div class="bg-gradient-to-br from-purple-50 via-indigo-50 to-blue-50 min-h-screen">
+<div class="external-form-page min-h-screen">
     <div class="flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
         
         {{-- Pola Latar Belakang Animasi --}}
@@ -20,7 +21,7 @@
         </div>
 
         {{-- Kontainer Utama Form dengan Efek Kaca --}}
-        <div class="w-100 max-w-4xl p-8 sm:p-10 space-y-8 bg-white/80 backdrop-blur-md rounded-2xl shadow-2xl border border-white/50 relative z-10 my-10">
+        <div class="external-form-card w-full max-w-4xl p-8 sm:p-10 space-y-8 bg-white/90 backdrop-blur-md rounded-2xl shadow-2xl border border-white/70 relative z-10 my-10">
             
             {{-- Header Form --}}
             <div class="text-center">

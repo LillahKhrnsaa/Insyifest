@@ -1,32 +1,20 @@
-<nav class="border-b border-white/10 sticky top-0 z-[999] shadow-lg backdrop-blur-md" style="background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);">
-    <div class="mx-auto px-6 lg:px-10">
-        <div class="flex justify-between items-center h-20">
-            <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center p-2 shadow-sm border border-white/20 backdrop-blur-sm">
-                    <img src="{{ asset('images/logocsc.png') }}" alt="CSC Logo" class="h-full w-auto object-contain brightness-0 invert">
-                </div>
-                <div class="hidden md:block">
-                    <h1 class="text-lg font-black text-white leading-none uppercase tracking-tighter drop-shadow-sm">Cikampek Swimming Club</h1>
-                    <p class="text-[10px] font-bold text-blue-200 uppercase tracking-widest mt-1">Portal Atlet Professional</p>
-                </div>
+<header class="portal-topbar">
+    <nav class="portal-topbar-inner" aria-label="Navigasi member">
+        <a href="{{ route('member.dashboard') }}" class="portal-brand" aria-label="Aqua Motion, dashboard member">
+            <span class="portal-brand-mark"><img src="{{ asset('images/logocsc.png') }}" alt=""></span>
+            <span class="portal-brand-copy"><strong>Cikampek Swimming Club</strong><small>Aqua Motion · Member</small></span>
+        </a>
+        <div class="portal-topbar-actions">
+            <div class="portal-user-chip">
+                <span class="portal-user-avatar">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>
+                <span><strong>{{ Auth::user()->name }}</strong><small><i></i> {{ Auth::user()->member?->status === 'AKTIF' ? 'Member aktif' : 'Member' }}</small></span>
             </div>
-            <div class="flex items-center gap-6">
-                <div class="flex items-center gap-6">
-                    <div class="text-right hidden sm:block border-r border-white/20 pr-6">
-                        <p class="text-sm font-black text-white leading-tight uppercase tracking-tight drop-shadow-sm">{{ Auth::user()->name }}</p>
-                        <div class="flex items-center justify-end gap-1.5 mt-0.5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
-                            <p class="text-[10px] text-blue-200 font-bold uppercase tracking-widest">Active Member</p>
-                        </div>
-                    </div>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="w-12 h-12 bg-white/10 hover:bg-white/20 text-white rounded-2xl transition-all flex items-center justify-center border border-white/20 group shadow-sm backdrop-blur-sm">
-                            <i data-feather="log-out" class="w-5 h-5 group-hover:scale-110 group-hover:text-rose-300 transition-all"></i>
-                        </button>
-                    </form>
-                </div>
-            </div>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="portal-logout" aria-label="Keluar dari akun" title="Keluar">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h5a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            </form>
         </div>
-    </div>
-</nav>
+    </nav>
+</header>
