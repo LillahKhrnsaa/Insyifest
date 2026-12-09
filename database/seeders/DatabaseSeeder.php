@@ -22,6 +22,10 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             BankAccountSeeder::class,
             TrainingPackageSeeder::class,
+            CoachSeeder::class,
+            MemberSeeder::class,
+            MemberTrainingAssignmentSeeder::class,
+            TrainingScheduleSeeder::class,
         ]);
     }
 }

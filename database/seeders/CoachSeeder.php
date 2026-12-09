@@ -127,10 +127,10 @@ class CoachSeeder extends Seeder
             $user->assignRole('coach');
 
             // 3. Buat record di tabel coaches yang berelasi
-            Coach::create([
-                'user_id' => $user->id,
-                'bio' => $data['bio'],
-            ]);
+            Coach::firstOrCreate(
+                ['user_id' => $user->id],
+                ['bio' => $data['bio']]
+            );
         }
         
         // --- FUNGSI TAMBAHAN DIHAPUS KARENA MENYEBABKAN IT TEAM JADI COACH ---

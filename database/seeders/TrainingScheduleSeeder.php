@@ -49,9 +49,37 @@ class TrainingScheduleSeeder extends Seeder
             $schedule = TrainingSchedule::create($item);
 
             // 3. HUBUNGKAN JADWAL DENGAN PELATIH
-            // Kita akan hubungkan setiap jadwal dengan pelatih secara acak sebagai contoh.
+            // Set a real capacity so new slots are available instead of defaulting to full (quota 0).
             // 'attach' akan mengisi data ke tabel pivot coach_training_schedule.
-            $schedule->coaches()->attach($coaches->random()->id);
+            $schedule->coaches()->attach($coaches->random()->id, ['quota' => 5]);
+        }
+
+        // Keep two predictable full slots in seeded data for testing the capacity UI and validation.
+        $fullTestSlots = DB::table('coach_training_schedule')
+            ->orderBy('training_schedule_id')
+            ->limit(2)
+            ->get();
+        $activeMemberIds = DB::table('members')
+            ->where('status', 'AKTIF')
+            ->orderBy('id')
+            ->limit($fullTestSlots->count() * 5)
+            ->pluck('id');
+
+        foreach ($fullTestSlots as $slotIndex => $slot) {
+            foreach ($activeMemberIds->slice($slotIndex * 5, 5) as $memberId) {
+                DB::table('member_training_assignments')->updateOrInsert(
+                    ['member_id' => $memberId, 'coach_id' => $slot->coach_id],
+                    ['created_at' => now(), 'updated_at' => now()]
+                );
+
+                DB::table('member_schedules')->insert([
+                    'member_id' => $memberId,
+                    'coach_id' => $slot->coach_id,
+                    'training_schedule_id' => $slot->training_schedule_id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
         }
     }
 }
