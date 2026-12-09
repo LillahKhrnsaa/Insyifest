@@ -6,7 +6,6 @@ use Illuminate\Http\Request;
 use App\Models\TrainingSchedule;
 use App\Models\TrainingPackage;
 use App\Models\GeneralMaterial;
-use App\Models\Member;
 use App\Models\Coach;
 
 class LandingController extends Controller
@@ -26,13 +25,10 @@ class LandingController extends Controller
         // Mengambil Postingan (General Materials) terbaru yang statusnya aktif
         $posts = GeneralMaterial::where('status', 'active')->latest()->take(5)->get();
 
-        // Mengambil daftar member aktif
-        $members = Member::with('user')->where('status', 'AKTIF')->latest()->take(12)->get();
-        
         // Mengambil semua data Pelatih
         $coaches = Coach::with('user')->get();
 
         // Kirim semua data yang sudah diambil ke view 'welcome'
-        return view('welcome', compact('schedules', 'packages', 'posts', 'members', 'coaches'));
+        return view('welcome', compact('schedules', 'packages', 'posts', 'coaches'));
     }
 }
