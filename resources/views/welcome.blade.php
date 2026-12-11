@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Aqua Motion — Cikampek Swimming Club')
+@section('title', 'Cikampek Swimming Club')
 
 @section('description', 'Temukan program latihan renang Cikampek Swimming Club untuk anak dan atlet. Bertumbuh dengan pelatih yang mendampingi setiap proses.')
 
@@ -17,7 +17,7 @@
                     <span class="h-2 w-2 rounded-full bg-[#70e4dd] shadow-[0_0_14px_#70e4dd]"></span>
                     Cikampek Swimming Club
                 </div>
-                <p class="hero-kicker mb-4 text-sm font-bold uppercase tracking-[0.26em] text-[#70e4dd]">Aqua Motion · Long Term Athlete Development</p>
+                <p class="hero-kicker mb-4 text-sm font-bold uppercase tracking-[0.26em] text-[#70e4dd]">Long Term Athlete Development</p>
                 <h1 class="max-w-[12ch] text-5xl font-black leading-[0.98] tracking-[-0.055em] sm:text-6xl lg:text-[5.4rem]">
                     Tumbuh kuat.<br>
                     <span class="bg-gradient-to-r from-[#70e4dd] via-[#27c9dc] to-white bg-clip-text text-transparent">Melaju lebih jauh.</span>
