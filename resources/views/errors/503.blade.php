@@ -1,1 +1,1 @@
-@include('errors.page', ['code' => '503', 'eyebrow' => 'MAINTENANCE', 'title' => 'Kami sedang menyiapkan kolam.', 'message' => 'Aqua Motion sedang menjalani pemeliharaan singkat. Silakan kembali lagi beberapa saat.'])
+@include('errors.page', ['code' => '503', 'eyebrow' => 'MAINTENANCE', 'title' => 'Kami sedang menyiapkan kolam.', 'message' => 'Layanan Cikampek Swimming Club sedang menjalani pemeliharaan singkat. Silakan kembali lagi beberapa saat.'])
