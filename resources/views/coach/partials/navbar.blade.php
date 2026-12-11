@@ -1,8 +1,8 @@
 <header class="portal-topbar">
     <nav class="portal-topbar-inner" aria-label="Navigasi coach">
-        <a href="{{ route('coach.dashboard') }}" class="portal-brand" aria-label="Aqua Motion, dashboard coach">
+        <a href="{{ route('coach.dashboard') }}" class="portal-brand" aria-label="Cikampek Swimming Club, dashboard coach">
             <span class="portal-brand-mark"><img src="{{ asset('images/logocsc.png') }}" alt=""></span>
-            <span class="portal-brand-copy"><strong>Cikampek Swimming Club</strong><small>Aqua Motion · Coach</small></span>
+            <span class="portal-brand-copy"><strong>Cikampek Swimming Club</strong><small>Coach</small></span>
         </a>
         @auth
             <div class="portal-topbar-actions">
