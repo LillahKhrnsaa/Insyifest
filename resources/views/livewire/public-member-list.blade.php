@@ -3,7 +3,7 @@
         <header class="member-list-hero">
             <a href="{{ route('landing') }}" class="member-list-brand">
                 <img src="{{ asset('images/logocsc.png') }}" alt="">
-                <span><strong>Cikampek Swimming Club</strong><small>Aqua Motion · Administration</small></span>
+                <span><strong>Cikampek Swimming Club</strong><small>Administrasi</small></span>
             </a>
             <div class="mt-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -48,6 +48,6 @@
             <div class="member-list-pagination">{{ $members->links() }}</div>
         </section>
 
-        <footer class="member-list-footer">© {{ date('Y') }} Cikampek Swimming Club · Aqua Motion</footer>
+        <footer class="member-list-footer">© {{ date('Y') }} Cikampek Swimming Club</footer>
     </div>
 </main>
