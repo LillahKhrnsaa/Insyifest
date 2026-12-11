@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#061d30">
-    <title>Masuk — Aqua Motion | Cikampek Swimming Club</title>
+    <title>Masuk — Cikampek Swimming Club</title>
     <meta name="description" content="Masuk ke portal anggota Cikampek Swimming Club.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -17,9 +17,9 @@
                 <div class="login-showcase-grid" aria-hidden="true"></div>
 
                 <div class="login-showcase-top">
-                    <a href="{{ route('landing') }}" class="login-brand" aria-label="Aqua Motion, kembali ke beranda">
+                    <a href="{{ route('landing') }}" class="login-brand" aria-label="Cikampek Swimming Club, kembali ke beranda">
                         <span class="login-brand-mark"><img src="{{ asset('images/logocsc.png') }}" alt=""></span>
-                        <span><strong>Cikampek Swimming Club</strong><small>Aqua Motion</small></span>
+                        <span><strong>Cikampek Swimming Club</strong></span>
                     </a>
                     <span class="login-secure"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 14v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Portal anggota</span>
                 </div>
@@ -38,9 +38,9 @@
 
             <section class="login-panel" aria-labelledby="login-title">
                 <div class="login-panel-top sm:hidden">
-                    <a href="{{ route('landing') }}" class="login-brand" aria-label="Aqua Motion, kembali ke beranda">
+                    <a href="{{ route('landing') }}" class="login-brand" aria-label="Cikampek Swimming Club, kembali ke beranda">
                         <span class="login-brand-mark"><img src="{{ asset('images/logocsc.png') }}" alt=""></span>
-                        <span><strong>Cikampek Swimming Club</strong><small>Aqua Motion</small></span>
+                        <span><strong>Cikampek Swimming Club</strong></span>
                     </a>
                     <span class="login-secure"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg> Aman</span>
                 </div>
