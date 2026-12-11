@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MemberArchives\Schemas;
 
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 class MemberArchiveInfolist
@@ -10,17 +12,17 @@ class MemberArchiveInfolist
     {
         return $schema
             ->components([
-                \Filament\Infolists\Components\Section::make('Informasi Arsip Atlet')
+                Section::make('Informasi Arsip Atlet')
                     ->schema([
-                        \Filament\Infolists\Components\TextEntry::make('archive_period')->label('Periode'),
-                        \Filament\Infolists\Components\TextEntry::make('name')->label('Nama Atlet'),
-                        \Filament\Infolists\Components\TextEntry::make('email')->label('Email'),
-                        \Filament\Infolists\Components\TextEntry::make('phone')->label('No. HP'),
-                        \Filament\Infolists\Components\TextEntry::make('training_package_name')->label('Paket Latihan'),
-                        \Filament\Infolists\Components\TextEntry::make('status')->label('Status Terakhir'),
-                        \Filament\Infolists\Components\TextEntry::make('start_date')->label('Tanggal Mulai')->date(),
-                        \Filament\Infolists\Components\TextEntry::make('end_date')->label('Tanggal Berakhir')->date(),
-                        \Filament\Infolists\Components\TextEntry::make('created_at')->label('Waktu Arsip')->dateTime(),
+                        TextEntry::make('archive_period')->label('Periode'),
+                        TextEntry::make('name')->label('Nama Atlet'),
+                        TextEntry::make('email')->label('Email'),
+                        TextEntry::make('phone')->label('No. HP'),
+                        TextEntry::make('training_package_name')->label('Paket Latihan'),
+                        TextEntry::make('status')->label('Status Terakhir'),
+                        TextEntry::make('start_date')->label('Tanggal Mulai')->date(),
+                        TextEntry::make('end_date')->label('Tanggal Berakhir')->date(),
+                        TextEntry::make('created_at')->label('Waktu Arsip')->dateTime(),
                     ])->columns(2)
             ]);
     }
