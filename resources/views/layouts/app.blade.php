@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#061d30">
     <meta name="description" content="@yield('description', 'Cikampek Swimming Club — bertumbuh melalui proses latihan renang yang terarah dan suportif.')">
-    <title>@yield('title', 'Aqua Motion — Cikampek Swimming Club')</title>
+    <title>@yield('title', 'Cikampek Swimming Club')</title>
     <link rel="preload" as="image" href="{{ asset('images/bgcsc.jpg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -22,7 +22,7 @@
             <div class="flex h-[4.25rem] items-center justify-between gap-4 sm:h-[4.75rem]">
                 <a href="{{ route('landing') }}" class="flex min-w-0 items-center gap-3" aria-label="Cikampek Swimming Club, beranda">
                     <img src="{{ asset('images/logocsc.png') }}" alt="" class="h-10 w-10 object-contain sm:h-11 sm:w-11">
-                    <span class="min-w-0"><strong class="block truncate text-sm font-black leading-tight tracking-tight text-[#09283b] sm:text-base">Cikampek Swimming Club</strong><small class="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.18em] text-[#0b98ac] sm:text-[10px]">Aqua Motion</small></span>
+                    <span class="min-w-0"><strong class="block truncate text-sm font-black leading-tight tracking-tight text-[#09283b] sm:text-base">Cikampek Swimming Club</strong></span>
                 </a>
 
                 <div class="hidden items-center gap-1 lg:flex">
@@ -72,7 +72,7 @@
                 <div class="max-w-sm">
                     <a href="{{ route('landing') }}" class="inline-flex items-center gap-3">
                         <img src="{{ asset('images/logocsc.png') }}" alt="" class="h-12 w-12 object-contain">
-                        <span><strong class="block text-sm font-black">Cikampek Swimming Club</strong><small class="mt-1 block text-[10px] font-bold uppercase tracking-[0.2em] text-[#70e4dd]">Aqua Motion</small></span>
+                        <span><strong class="block text-sm font-black">Cikampek Swimming Club</strong></span>
                     </a>
                     <p class="mt-5 text-sm leading-7 text-blue-100/60">Bertumbuh melalui proses latihan. Melaju sebagai komunitas.</p>
                 </div>
