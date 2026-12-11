@@ -14,7 +14,7 @@
 
         {{-- Text Info --}}
         <h3 class="mb-2 text-xl font-black uppercase tracking-tight">Cikampek Swimming Club</h3>
-        <p class="text-[10px] font-bold uppercase tracking-[0.24em]">Menyiapkan pengalaman Aqua Motion</p>
+        <p class="text-[10px] font-bold uppercase tracking-[0.24em]">Menyiapkan portal</p>
         
         {{-- Progress Bar Mini --}}
         <div class="aqua-loading-track mx-auto mt-8 h-1.5 w-64 overflow-hidden rounded-full">
