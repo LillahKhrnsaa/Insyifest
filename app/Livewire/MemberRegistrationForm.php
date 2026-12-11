@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Component;
 
@@ -195,6 +196,26 @@ class MemberRegistrationForm extends Component
 
     public function submit()
     {
+        $this->resetValidation('rateLimit');
+
+        // Batasi kiriman pendaftaran akun publik per IP, tanpa membatasi
+        // interaksi Livewire lain di aplikasi.
+        $rateLimitKey = 'public-member-registration:' . request()->ip();
+        $maxAttempts = 5;
+        $decaySeconds = 600;
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, $maxAttempts)) {
+            $retryAfter = RateLimiter::availableIn($rateLimitKey);
+            $this->addError(
+                'rateLimit',
+                'Terlalu banyak percobaan pendaftaran. Silakan coba lagi dalam ' . ceil($retryAfter / 60) . ' menit.'
+            );
+
+            return;
+        }
+
+        RateLimiter::hit($rateLimitKey, $decaySeconds);
+
         $rules = [
             'namaLengkap' => 'required|string|max:255',
             'noTelepon' => 'required|string|max:20|unique:users,phone',
