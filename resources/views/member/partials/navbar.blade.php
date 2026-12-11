@@ -1,8 +1,8 @@
 <header class="portal-topbar">
     <nav class="portal-topbar-inner" aria-label="Navigasi member">
-        <a href="{{ route('member.dashboard') }}" class="portal-brand" aria-label="Aqua Motion, dashboard member">
+        <a href="{{ route('member.dashboard') }}" class="portal-brand" aria-label="Cikampek Swimming Club, dashboard member">
             <span class="portal-brand-mark"><img src="{{ asset('images/logocsc.png') }}" alt=""></span>
-            <span class="portal-brand-copy"><strong>Cikampek Swimming Club</strong><small>Aqua Motion · Member</small></span>
+            <span class="portal-brand-copy"><strong>Cikampek Swimming Club</strong><small>Member</small></span>
         </a>
         <div class="portal-topbar-actions">
             <div class="portal-user-chip">
